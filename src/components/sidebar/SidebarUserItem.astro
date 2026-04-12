@@ -1,0 +1,17 @@
+<a
+  href="/auth"
+  data-role="sidebar-user-link"
+  class="btn btn-sm btn-ghost w-full normal-case flex items-center justify-between"
+>
+  <span class="flex items-center gap-2">
+    <span class="size-2 rounded-full bg-error" data-role="sidebar-user-dot"></span>
+    <span data-role="sidebar-user-label">Not logged in</span>
+  </span>
+  <span class="text-xs opacity-70">Auth</span>
+</a>
+
+<script>
+  import { mountSidebarUserItem } from "../../lib/birthday/userStatusClient";
+
+  mountSidebarUserItem(document.querySelector("[data-role='sidebar-user-link']"));
+</script>

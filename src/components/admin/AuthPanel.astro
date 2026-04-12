@@ -1,0 +1,76 @@
+---
+import SectionHeader from "@components/common/SectionHeader.astro";
+---
+
+<section data-auth-panel class="space-y-4">
+  <SectionHeader
+    title="Authentication"
+    subtitle="Use PocketBase auth for trusted posting and admin moderation access."
+  />
+
+  <p data-role="auth-status" class="text-sm text-base-content/70"></p>
+
+  <div class="grid lg:grid-cols-2 gap-4">
+    <form
+      data-role="register-form"
+      class="card bg-base-200 border border-base-300"
+    >
+      <div class="card-body p-4 gap-2">
+        <h3 class="font-semibold">Register</h3>
+        <input
+          class="input input-bordered"
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+        />
+        <input
+          class="input input-bordered"
+          name="password"
+          type="password"
+          placeholder="Password"
+          required
+        />
+        <button class="btn btn-primary" type="submit">Create account</button>
+      </div>
+    </form>
+
+    <form
+      data-role="login-form"
+      class="card bg-base-200 border border-base-300"
+    >
+      <div class="card-body p-4 gap-2">
+        <h3 class="font-semibold">Login</h3>
+        <input
+          class="input input-bordered"
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+        />
+        <input
+          class="input input-bordered"
+          name="password"
+          type="password"
+          placeholder="Password"
+          required
+        />
+        <div class="flex gap-2 flex-wrap">
+          <button class="btn btn-primary" type="submit">Login</button>
+          <button class="btn btn-outline" data-role="oauth-google" type="button"
+            >Google OAuth</button
+          >
+          <button class="btn btn-ghost" data-role="logout" type="button"
+            >Logout</button
+          >
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { mountAuthPanel } from "../../lib/birthday/authClient";
+
+  mountAuthPanel(document.querySelector("[data-auth-panel]"));
+</script>

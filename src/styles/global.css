@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: all;
+}
+@plugin "@tailwindcss/typography";
+
+@media print {
+  * {
+    @apply text-sm;
+  }
+
+  main {
+    @apply pb-0!;
+  }
+
+  .no-print,
+  .no-print * {
+    display: none !important;
+  }
+}
+
+@theme {
+  --breakpoint-sm: 576px;
+}
+
+@layer utilities {
+  .badge {
+    @apply h-fit;
+  }
+}
+
+body {
+  width: 100vw;
+  overflow-x: clip;
+}
+
+* {
+  word-break: break-word;
+}
+
+.time-line-container > div:last-child .entry_time > .entry_line {
+  display: none;
+}
+
+.prose {
+  blockquote {
+    @apply max-w-min min-w-full not-italic;
+    quotes: none !important;
+  }
+
+  p > img {
+    @apply rounded-md mb-1 w-auto object-contain;
+    max-width: min(100%, 32rem);
+    max-height: min(70svh, 24rem);
+  }
+
+  iframe {
+    @apply mx-auto mb-1!;
+  }
+
+  hr {
+    @apply my-8;
+  }
+
+  p img + em,
+  .label {
+    @apply inline-block text-center not-italic prose-sm w-full my-2 px-4 md:px-16;
+  }
+
+  .footnotes {
+    @apply prose-sm max-w-min min-w-full mt-12;
+  }
+
+  #footnote-label {
+    @apply hidden;
+  }
+
+  .data-footnote-backref {
+    @apply no-underline after:content-none font-mono;
+  }
+
+  sup {
+    @apply ml-0.5;
+  }
+
+  pre {
+    @apply whitespace-pre-wrap;
+  }
+
+  code {
+    font-size: 0.825rem;
+  }
+}

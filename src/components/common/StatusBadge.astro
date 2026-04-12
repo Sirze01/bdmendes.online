@@ -1,0 +1,20 @@
+---
+import type { MessageStatus } from "../../lib/birthday/types";
+
+export interface Props {
+  status: MessageStatus | "event" | "slot" | "none";
+}
+
+const { status } = Astro.props;
+
+const classes: Record<Props["status"], string> = {
+  approved: "badge-success",
+  pending: "badge-warning",
+  rejected: "badge-error",
+  event: "badge-secondary",
+  slot: "badge-accent",
+  none: "badge-ghost",
+};
+---
+
+<span class={`badge ${classes[status]}`}>{status}</span>

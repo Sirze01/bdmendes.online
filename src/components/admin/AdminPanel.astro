@@ -1,0 +1,65 @@
+---
+import SectionHeader from "@components/common/SectionHeader.astro";
+---
+
+<section data-admin-panel class="space-y-4">
+  <SectionHeader
+    title="Admin Panel"
+    subtitle="Manage routine slots, special events, and pending guestbook submissions."
+  />
+
+  <div class="grid lg:grid-cols-2 gap-4">
+    <form data-role="slot-form" class="card bg-base-200 border border-base-300">
+      <div class="card-body p-4 gap-2">
+        <h3 class="font-semibold">Add routine slot</h3>
+        <select name="season" class="select select-bordered" required>
+          <option value="spring">spring</option>
+          <option value="summer">summer</option>
+          <option value="autumn">autumn</option>
+          <option value="winter">winter</option>
+        </select>
+        <input class="input input-bordered" name="dayOfWeek" type="number" min="0" max="6" placeholder="Day of week (0-6)" required />
+        <input class="input input-bordered" name="startHour" type="number" min="0" max="23" placeholder="Start hour" required />
+        <input class="input input-bordered" name="endHour" type="number" min="1" max="24" placeholder="End hour" required />
+        <input class="input input-bordered" name="title" type="text" placeholder="Activity title" required />
+        <input class="input input-bordered" name="photoUrl" type="text" placeholder="Photo URL" />
+        <textarea class="textarea textarea-bordered" name="notes" placeholder="Notes"></textarea>
+        <button class="btn btn-primary" type="submit">Add slot</button>
+      </div>
+    </form>
+
+    <form data-role="event-form" class="card bg-base-200 border border-base-300">
+      <div class="card-body p-4 gap-2">
+        <h3 class="font-semibold">Add special event</h3>
+        <p class="text-xs text-base-content/70">
+          Events are stored for the day they are created and supersede default routine tasks on that date.
+        </p>
+        <input class="input input-bordered" name="title" type="text" placeholder="Event title" required />
+        <input class="input input-bordered" name="photoUrl" type="text" placeholder="Photo URL" />
+        <textarea class="textarea textarea-bordered" name="notes" placeholder="Notes"></textarea>
+        <button class="btn btn-primary" type="submit">Add event</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card bg-base-200 border border-base-300">
+    <div class="card-body p-4">
+      <h3 class="font-semibold">Routine summary</h3>
+      <p data-role="routine-preview" class="text-sm text-base-content/70"></p>
+    </div>
+  </div>
+
+  <div class="card bg-base-200 border border-base-300">
+    <div class="card-body p-4 gap-3">
+      <h3 class="font-semibold">Pending moderation queue</h3>
+      <p data-role="moderation-feedback" class="text-sm text-base-content/70"></p>
+      <div data-role="moderation-queue" class="space-y-3"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { mountAdmin } from "../../lib/birthday/adminClient";
+
+  mountAdmin(document.querySelector("[data-admin-panel]"));
+</script>

@@ -1,0 +1,25 @@
+---
+import { Icon } from "astro-icon/components";
+import SidebarUserItem from "./SidebarUserItem.astro";
+import { SOCIALS } from "../../config";
+---
+
+<div class="py-4 w-full space-y-4">
+  <SidebarUserItem />
+
+  <div class="flex justify-center w-full">
+    {
+      Object.entries(SOCIALS).map(([key, value]) => (
+        <a
+          href={value.url}
+          target="_blank"
+          class="mx-3"
+          aria-label={key}
+          title={key}
+        >
+          <Icon name={value.icon} class="hover:shadow-xl" size="24" />
+        </a>
+      ))
+    }
+  </div>
+</div>

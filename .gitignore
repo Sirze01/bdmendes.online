@@ -1,0 +1,11 @@
+node_modules
+.DS_Store
+.astro
+dist
+.vscode
+package-lock.json
+.pnpm-store/
+.pocketbase/
+pb_data/
+.env
+.env.local

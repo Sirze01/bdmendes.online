@@ -1,0 +1,52 @@
+---
+import SectionHeader from "@components/common/SectionHeader.astro";
+---
+
+<section data-guestbook class="space-y-4">
+  <SectionHeader
+    title="Guestbook"
+    subtitle="Leave a birthday message. New messages are reviewed before publication."
+  />
+
+  <form
+    data-role="guestbook-form"
+    class="card bg-base-200 border border-base-300"
+  >
+    <div class="card-body p-4 gap-3">
+      <label class="form-control">
+        <span class="label-text text-sm">Your name</span>
+        <input
+          type="text"
+          name="authorName"
+          maxlength="80"
+          class="input input-bordered"
+          placeholder="Your name"
+          required
+        />
+      </label>
+
+      <label class="form-control">
+        <span class="label-text text-sm">Your message</span>
+        <textarea
+          name="text"
+          maxlength="500"
+          class="textarea textarea-bordered min-h-24"
+          placeholder="Write a birthday message"
+          required></textarea>
+      </label>
+
+      <button class="btn btn-primary self-start" type="submit"
+        >Submit message</button
+      >
+      <p data-role="feedback" class="text-sm text-base-content/70"></p>
+    </div>
+  </form>
+
+  <div data-role="message-list" class="space-y-3"></div>
+</section>
+
+<script>
+  import { mountGuestbook } from "../../lib/birthday/guestbookClient";
+
+  mountGuestbook(document.querySelector("[data-guestbook]"));
+</script>

@@ -1,0 +1,83 @@
+---
+export interface Props {
+  title: string;
+  title2?: string;
+  img?: ImageMetadata;
+  description?: string;
+  url?: string;
+  badge?: string;
+  tags?: string[];
+  disabledTags?: string[];
+  divideTop?: boolean;
+  divideBottom?: boolean;
+  forceVertical?: boolean;
+  status?: "red" | "grey" | "green" | undefined;
+}
+
+const {
+  title,
+  title2,
+  img,
+  description,
+  url,
+  badge,
+  tags = [],
+  disabledTags = [],
+  divideBottom = true,
+  divideTop = false,
+  forceVertical = false,
+  status,
+} = Astro.props;
+import { Image } from "astro:assets";
+---
+
+<div class="flex flex-col">
+  {divideTop && <div class="divider my-0" />}
+  <div class=`rounded grow hover:shadow-2xl`>
+    <a class="w-full" href={url}>
+      <div
+        class={`w-full hero-content px-4 flex flex-col items-start ${forceVertical ? "" : "sm:flex-row"}`}
+      >
+        <slot />
+        {
+          img && (
+            <Image
+              src={img}
+              format="webp"
+              alt={title}
+              class="max-h-32 rounded object-cover sm:aspect-square sm:max-w-32"
+            />
+          )
+        }
+        <div class="grow w-full">
+          <div class="flex gap-3 items-center">
+            {status == "green" && (<div aria-label="status" class="status bg-green-400"></div>)}
+            {status == "grey" && (<div aria-label="status" class="status bg-gray-400"></div>)}
+            {status == "red" && (<div aria-label="status" class="status bg-red-400"></div>)}
+            <div>
+              <h1 class="text-xl font-bold mr-2">
+              {title}
+              </h1>
+              {title2 && <h1 class="text-xl font-bold mr-2">{title2}</h1>}
+            </div>
+          </div>
+          <p class="py-1">{description}</p>
+          {
+            (tags.length > 0 || badge || disabledTags.length > 0) && (
+              <div class="card-actions justify-end mt-2 mb-1">
+                {disabledTags.toReversed().map((tag) => (
+                  <span class="badge badge-dash">{tag}</span>
+                ))}
+                {tags.toReversed().map((tag) => (
+                  <span class="badge badge-outline">{tag}</span>
+                ))}
+                {badge && <span class="badge badge-outline">{badge}</span>}
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </a>
+  </div>
+  {divideBottom && <div class="divider my-0" />}
+</div>
