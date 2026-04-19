@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PB_VERSION="${PB_VERSION:-0.31.0}"
+PB_VERSION="${PB_VERSION:-0.37.1}"
 PB_DIR="${PB_DIR:-.pocketbase}"
 PB_DATA_DIR="${PB_DATA_DIR:-$PB_DIR/pb_data}"
 PB_HOOKS_DIR="${PB_HOOKS_DIR:-$PB_DIR/pb_hooks}"
@@ -62,8 +62,6 @@ ensure_binary() {
 
   declare -a candidates=()
   candidates+=("$PB_VERSION")
-  candidates+=("0.31.0")
-  candidates+=("0.26.6")
 
   local installed_version=""
   for version in "${candidates[@]}"; do
