@@ -6,12 +6,16 @@ import StatusBadge from "@components/common/StatusBadge.astro";
   <div class="card-body p-4 gap-4">
     <div class="flex justify-between items-center">
       <h3 class="text-xl font-semibold">Current Simulation</h3>
-      <StatusBadge status="none" />
+      <StatusBadge content="none" />
     </div>
 
-    <p data-role="activity-title" class="text-lg font-medium">Loading routine from PocketBase...</p>
+    <p data-role="activity-title" class="text-lg font-medium">
+      Loading routine from PocketBase...
+    </p>
 
-    <p data-role="activity-notes" class="text-sm text-base-content/70">The current activity will appear after the browser loads data.</p>
+    <p data-role="activity-notes" class="text-sm text-base-content/70">
+      The current activity will appear after the browser loads data.
+    </p>
 
     <img
       data-role="activity-image"

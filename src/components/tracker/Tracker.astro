@@ -1,0 +1,33 @@
+---
+import SectionHeader from "@components/common/SectionHeader.astro";
+import DateTimeControls from "./DateTimeControls.astro";
+import Snapshot from "./Snapshot.astro";
+import Timetable from "./Timetable.astro";
+import { getTrackerDataset } from "../../lib/birthday/store";
+
+// Fetch data during server render
+const trackerDataset = await getTrackerDataset();
+const datasetJson = JSON.stringify(trackerDataset);
+console.log("Fetched tracker dataset:", trackerDataset);
+---
+
+<section
+  data-tracker
+  class="space-y-4"
+  data-initial-tracker-dataset={datasetJson}
+>
+  <SectionHeader
+    title="What is he doing right now?"
+    subtitle="Change the date and time to see what he must be doing, according to his routine, at any moment of the year."
+  />
+
+  <Snapshot />
+  <Timetable />
+  <DateTimeControls />
+</section>
+
+<script>
+  import { mountTracker } from "../../lib/birthday/trackerClient.ts";
+
+  mountTracker(document.querySelector("[data-tracker]"));
+</script>

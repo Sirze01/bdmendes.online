@@ -1,5 +1,5 @@
-import { getRoutineDataset, listPendingMessages, moderateMessage, saveRoutineSlot, saveSpecialEvent } from "./store";
-import type { RoutineSlot, SpecialEvent } from "./types";
+import { getTrackerDataset, listPendingMessages, moderateMessage, saveActivity, saveSpecialEvent } from "./store";
+import type { Activity, SpecialEvent } from "./types";
 
 function parseNumber(value: FormDataEntryValue | null, fallback: number): number {
   const numeric = Number(value);
@@ -18,7 +18,7 @@ export async function mountAdmin(root: Element | null): Promise<void> {
   if (!queue || !slotForm || !eventForm || !queueFeedback || !routinePreview) return;
 
   const renderRoutinePreview = async () => {
-    const data = await getRoutineDataset();
+    const data = await getTrackerDataset();
     routinePreview.innerHTML = `Slots: ${data.slots.length} · Events: ${data.events.length}`;
   };
 
@@ -66,9 +66,9 @@ export async function mountAdmin(root: Element | null): Promise<void> {
     event.preventDefault();
     const formData = new FormData(slotForm);
 
-    const slot: RoutineSlot = {
+    const activity: Activity = {
       id: "",
-      season: String(formData.get("season")) as RoutineSlot["season"],
+      season: String(formData.get("season")) as Activity["season"],
       dayOfWeek: parseNumber(formData.get("dayOfWeek"), 1),
       startHour: parseNumber(formData.get("startHour"), 9),
       endHour: parseNumber(formData.get("endHour"), 10),
@@ -77,7 +77,7 @@ export async function mountAdmin(root: Element | null): Promise<void> {
       notes: String(formData.get("notes") ?? "").trim() || undefined,
     };
 
-    await saveRoutineSlot(slot);
+    await saveActivity(activity);
     slotForm.reset();
     await renderRoutinePreview();
   });
@@ -90,7 +90,6 @@ export async function mountAdmin(root: Element | null): Promise<void> {
     const item: SpecialEvent = {
       id: "",
       date: createdAt.slice(0, 10),
-      createdAt,
       title: String(formData.get("title") ?? "").trim(),
       photoUrl: String(formData.get("photoUrl") ?? "").trim(),
       notes: String(formData.get("notes") ?? "").trim() || undefined,

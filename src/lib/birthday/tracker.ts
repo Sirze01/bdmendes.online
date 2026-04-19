@@ -1,6 +1,20 @@
-import type { ResolvedActivity, RoutineDataset, RoutineSlot, Season, SpecialEvent } from "./types";
+import type {
+  ResolvedActivity,
+  TrackerDataset,
+  Activity,
+  Season,
+  SpecialEvent,
+} from "./types";
 
-const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const dayNames = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 export function getSeason(date: Date): Season {
   const month = date.getMonth();
@@ -16,13 +30,16 @@ export function getDayLabel(day: number): string {
 
 function isMatchingEvent(date: Date, event: SpecialEvent): boolean {
   const dateLabel = date.toISOString().slice(0, 10);
-  const createdLabel = event.createdAt?.slice(0, 10) ?? (event as { created?: string }).created?.slice(0, 10);
-  const eventDate = event.date ?? createdLabel;
+  const eventDate = event.date;
   if (!eventDate) return false;
   return eventDate === dateLabel;
 }
 
-function isMatchingSlot(date: Date, season: Season, slot: RoutineSlot): boolean {
+function isMatchingActivity(
+  date: Date,
+  season: Season,
+  slot: Activity,
+): boolean {
   return (
     slot.season === season &&
     slot.dayOfWeek === date.getDay() &&
@@ -31,12 +48,15 @@ function isMatchingSlot(date: Date, season: Season, slot: RoutineSlot): boolean 
   );
 }
 
-export function resolveActivity(date: Date, data: RoutineDataset): ResolvedActivity {
+export function resolveActivity(
+  date: Date,
+  data: TrackerDataset,
+): ResolvedActivity {
   const event = data.events
     .filter((item) => isMatchingEvent(date, item))
     .sort((a, b) => {
-      const aTime = Date.parse(a.createdAt ?? a.date ?? "");
-      const bTime = Date.parse(b.createdAt ?? b.date ?? "");
+      const aTime = Date.parse(a.date ?? "");
+      const bTime = Date.parse(b.date ?? "");
       if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
       if (Number.isNaN(aTime)) return 1;
       if (Number.isNaN(bTime)) return -1;
@@ -52,10 +72,12 @@ export function resolveActivity(date: Date, data: RoutineDataset): ResolvedActiv
   }
 
   const season = getSeason(date);
-  const slot = data.slots.find((item) => isMatchingSlot(date, season, item));
+  const slot = data.slots.find((item) =>
+    isMatchingActivity(date, season, item),
+  );
   if (slot) {
     return {
-      source: "slot",
+      source: "activity",
       title: slot.title,
       photoUrl: slot.photoUrl,
       notes: slot.notes,
@@ -66,6 +88,5 @@ export function resolveActivity(date: Date, data: RoutineDataset): ResolvedActiv
     source: "none",
     title: "No routine item configured for this date and time.",
     photoUrl: "",
-    notes: "Add a routine slot or special event from the admin panel.",
   };
 }

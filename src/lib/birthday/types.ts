@@ -1,6 +1,6 @@
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
-export interface RoutineSlot {
+export interface Activity {
   id: string;
   season: Season;
   dayOfWeek: number;
@@ -13,8 +13,7 @@ export interface RoutineSlot {
 
 export interface SpecialEvent {
   id: string;
-  date?: string;
-  createdAt?: string;
+  date: string;
   title: string;
   startHour?: number;
   endHour?: number;
@@ -22,8 +21,10 @@ export interface SpecialEvent {
   notes?: string;
 }
 
+export type ActivitySource = "event" | "activity" | "none";
+
 export interface ResolvedActivity {
-  source: "event" | "slot" | "none";
+  source: ActivitySource;
   title: string;
   photoUrl: string;
   notes?: string;
@@ -44,7 +45,7 @@ export interface GuestbookSubmission {
   text: string;
 }
 
-export interface RoutineDataset {
-  slots: RoutineSlot[];
+export interface TrackerDataset {
+  slots: Activity[];
   events: SpecialEvent[];
 }

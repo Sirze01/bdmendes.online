@@ -1,5 +1,5 @@
-import { getDayLabel, getSeason, resolveActivity } from "./routine";
-import { getRoutineDataset } from "./store";
+import { getDayLabel, getSeason, resolveActivity } from "./tracker";
+import { getTrackerDataset } from "./store";
 
 function toLocalDateInputValue(date: Date): string {
   const pad = (value: number) => value.toString().padStart(2, "0");
@@ -15,19 +15,30 @@ function parseDateTime(dateValue: string, timeValue: string): Date {
   return new Date(`${dateValue}T${timeValue}:00`);
 }
 
-export async function mountRoutineExperience(root: Element | null): Promise<void> {
+export async function mountTracker(root: Element | null): Promise<void> {
   if (!(root instanceof HTMLElement)) return;
 
   const dateInput = root.querySelector<HTMLInputElement>("[data-role='date']");
   const timeInput = root.querySelector<HTMLInputElement>("[data-role='time']");
-  const liveButton = root.querySelector<HTMLButtonElement>("[data-role='live']");
-  const summaryChip = root.querySelector<HTMLElement>("[data-role='summary-chip']");
-  const activityTitle = root.querySelector<HTMLElement>("[data-role='activity-title']");
-  const activityNotes = root.querySelector<HTMLElement>("[data-role='activity-notes']");
-  const activityImage = root.querySelector<HTMLImageElement>("[data-role='activity-image']");
-  const timetableBody = root.querySelector<HTMLElement>("[data-role='timetable-body']");
+  const liveButton =
+    root.querySelector<HTMLButtonElement>("[data-role='live']");
+  const summaryChip = root.querySelector<HTMLElement>(
+    "[data-role='summary-chip']",
+  );
+  const activityTitle = root.querySelector<HTMLElement>(
+    "[data-role='activity-title']",
+  );
+  const activityNotes = root.querySelector<HTMLElement>(
+    "[data-role='activity-notes']",
+  );
+  const activityImage = root.querySelector<HTMLImageElement>(
+    "[data-role='activity-image']",
+  );
+  const timetableBody = root.querySelector<HTMLElement>(
+    "[data-role='timetable-body']",
+  );
   const statusBadge = root.querySelector<HTMLElement>(".badge");
-  const initialDataset = root.dataset.initialRoutineDataset;
+  const initialDataset = root.dataset.initialTrackerDataset;
 
   if (
     !dateInput ||
@@ -43,7 +54,11 @@ export async function mountRoutineExperience(root: Element | null): Promise<void
     return;
   }
 
-  const dataset = initialDataset ? (JSON.parse(initialDataset) as Awaited<ReturnType<typeof getRoutineDataset>>) : await getRoutineDataset();
+  const dataset = initialDataset
+    ? (JSON.parse(initialDataset) as Awaited<
+        ReturnType<typeof getTrackerDataset>
+      >)
+    : await getTrackerDataset();
 
   const now = new Date();
   dateInput.value = toLocalDateInputValue(now);
@@ -53,7 +68,8 @@ export async function mountRoutineExperience(root: Element | null): Promise<void
     timetableBody.innerHTML = "";
     if (dataset.slots.length === 0) {
       const row = document.createElement("tr");
-      row.innerHTML = "<td colspan='4' class='text-base-content/70'>No routine slots found in PocketBase.</td>";
+      row.innerHTML =
+        "<td colspan='4' class='text-base-content/70'>No routine slots found in PocketBase.</td>";
       timetableBody.appendChild(row);
       return;
     }
@@ -88,8 +104,10 @@ export async function mountRoutineExperience(root: Element | null): Promise<void
     }
 
     statusBadge.className = "badge";
-    if (activity.source === "event") statusBadge.classList.add("badge-secondary");
-    if (activity.source === "slot") statusBadge.classList.add("badge-accent");
+    if (activity.source === "event")
+      statusBadge.classList.add("badge-secondary");
+    if (activity.source === "activity")
+      statusBadge.classList.add("badge-accent");
     if (activity.source === "none") statusBadge.classList.add("badge-ghost");
     statusBadge.textContent = activity.source;
   };
@@ -108,9 +126,10 @@ export async function mountRoutineExperience(root: Element | null): Promise<void
   renderActivity();
 
   if (initialDataset) {
-    void getRoutineDataset()
+    void getTrackerDataset()
       .then((freshDataset) => {
-        if (freshDataset.slots.length === 0 && freshDataset.events.length === 0) return;
+        if (freshDataset.slots.length === 0 && freshDataset.events.length === 0)
+          return;
         dataset.slots = freshDataset.slots;
         dataset.events = freshDataset.events;
         renderTimetable();

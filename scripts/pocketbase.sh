@@ -5,6 +5,7 @@ PB_VERSION="${PB_VERSION:-0.37.1}"
 PB_DIR="${PB_DIR:-.pocketbase}"
 PB_DATA_DIR="${PB_DATA_DIR:-$PB_DIR/pb_data}"
 PB_HOOKS_DIR="${PB_HOOKS_DIR:-$PB_DIR/pb_hooks}"
+PB_MIGRATIONS_DIR="${PB_MIGRATIONS_DIR:-$PB_DIR/pb_migrations}"
 PB_BIN="$PB_DIR/pocketbase"
 PB_PORT="${PB_PORT:-8090}"
 
@@ -91,6 +92,7 @@ case "$command" in
   reset)
     echo "Resetting local PocketBase data at $PB_DATA_DIR"
     rm -rf "$PB_DATA_DIR"
+    rm -rf "$PB_MIGRATIONS_DIR"
     mkdir -p "$PB_DATA_DIR"
     ;;
   superuser)
