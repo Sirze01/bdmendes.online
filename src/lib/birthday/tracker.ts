@@ -29,7 +29,12 @@ export function getDayLabel(day: number): string {
 }
 
 function isMatchingEvent(date: Date, event: SpecialEvent): boolean {
-  const dateLabel = date.toISOString().slice(0, 10);
+  let dateLabel: string;
+  try {
+    dateLabel = date.toISOString().slice(0, 10);
+  } catch {
+    return false;
+  }
   const eventDate = event.date;
   if (!eventDate) return false;
   return eventDate === dateLabel;

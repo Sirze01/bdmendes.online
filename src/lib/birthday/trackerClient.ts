@@ -15,6 +15,37 @@ function parseDateTime(dateValue: string, timeValue: string): Date {
   return new Date(`${dateValue}T${timeValue}:00`);
 }
 
+function getLatestActivityMoment(
+  slot: {
+    season: "spring" | "summer" | "autumn" | "winter";
+    dayOfWeek: number;
+    startHour: number;
+    endHour: number;
+  },
+  now: Date,
+): Date {
+  const latestHour = Math.max(slot.startHour, slot.endHour - 1);
+
+  for (let offset = 0; offset <= 370; offset += 1) {
+    const candidateDate = new Date(now);
+    candidateDate.setDate(now.getDate() - offset);
+
+    if (
+      candidateDate.getDay() !== slot.dayOfWeek ||
+      getSeason(candidateDate) !== slot.season
+    ) {
+      continue;
+    }
+
+    candidateDate.setHours(latestHour, 59, 0, 0);
+    if (candidateDate <= now) {
+      return candidateDate;
+    }
+  }
+
+  return now;
+}
+
 export async function mountTracker(root: Element | null): Promise<void> {
   if (!(root instanceof HTMLElement)) return;
 
@@ -34,8 +65,8 @@ export async function mountTracker(root: Element | null): Promise<void> {
   const activityImage = root.querySelector<HTMLImageElement>(
     "[data-role='activity-image']",
   );
-  const timetableBody = root.querySelector<HTMLElement>(
-    "[data-role='timetable-body']",
+  const activitiesGroups = root.querySelector<HTMLElement>(
+    "[data-role='activities-groups']",
   );
   const statusBadge = root.querySelector<HTMLElement>(".badge");
   const initialDataset = root.dataset.initialTrackerDataset;
@@ -48,7 +79,7 @@ export async function mountTracker(root: Element | null): Promise<void> {
     !activityTitle ||
     !activityNotes ||
     !activityImage ||
-    !timetableBody ||
+    !activitiesGroups ||
     !statusBadge
   ) {
     return;
@@ -64,26 +95,76 @@ export async function mountTracker(root: Element | null): Promise<void> {
   dateInput.value = toLocalDateInputValue(now);
   timeInput.value = toLocalTimeInputValue(now);
 
-  const renderTimetable = () => {
-    timetableBody.innerHTML = "";
+  const renderActivities = () => {
+    activitiesGroups.innerHTML = "";
     if (dataset.slots.length === 0) {
-      const row = document.createElement("tr");
-      row.innerHTML =
-        "<td colspan='4' class='text-base-content/70'>No routine slots found in PocketBase.</td>";
-      timetableBody.appendChild(row);
+      activitiesGroups.innerHTML =
+        "<p class='text-base-content/70'>No tracker activities found in PocketBase.</p>";
       return;
     }
 
-    dataset.slots.forEach((slot) => {
-      const row = document.createElement("tr");
-      row.innerHTML = `
-        <td class='capitalize'>${slot.season}</td>
-        <td>${getDayLabel(slot.dayOfWeek)}</td>
-        <td>${slot.startHour}:00 - ${slot.endHour}:00</td>
-        <td>${slot.title}</td>
-      `;
-      timetableBody.appendChild(row);
-    });
+    const seasons = ["spring", "summer", "autumn", "winter"] as const;
+
+    for (const season of seasons) {
+      const seasonSlots = dataset.slots.filter(
+        (slot) => slot.season === season,
+      );
+      if (seasonSlots.length === 0) continue;
+
+      const details = document.createElement("details");
+      details.className =
+        "collapse collapse-arrow bg-base-100 border border-base-300";
+      details.addEventListener("toggle", () => {
+        if (!details.open) return;
+        activitiesGroups.querySelectorAll("details").forEach((group) => {
+          if (group !== details) {
+            group.removeAttribute("open");
+          }
+        });
+      });
+
+      const summary = document.createElement("summary");
+      summary.className = "collapse-title font-medium capitalize";
+      summary.textContent = `${season} (${seasonSlots.length})`;
+
+      const body = document.createElement("div");
+      body.className = "collapse-content";
+
+      const list = document.createElement("ul");
+      list.className = "space-y-2";
+
+      seasonSlots.forEach((slot) => {
+        const item = document.createElement("li");
+        item.className =
+          "rounded-lg border border-base-300 bg-base-200 p-3 cursor-pointer hover:border-base-content/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content/40";
+        item.tabIndex = 0;
+        item.innerHTML = `
+          <p class='font-medium'>${slot.title}</p>
+          <p class='text-sm text-base-content/70'>${getDayLabel(slot.dayOfWeek)} · ${slot.startHour}:00 - ${slot.endHour}:00</p>
+        `;
+
+        const applyLatestMoment = () => {
+          const latestMoment = getLatestActivityMoment(slot, new Date());
+          dateInput.value = toLocalDateInputValue(latestMoment);
+          timeInput.value = toLocalTimeInputValue(latestMoment);
+          renderActivity();
+        };
+
+        item.addEventListener("click", applyLatestMoment);
+        item.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          applyLatestMoment();
+        });
+
+        list.appendChild(item);
+      });
+
+      body.appendChild(list);
+      details.appendChild(summary);
+      details.appendChild(body);
+      activitiesGroups.appendChild(details);
+    }
   };
 
   const renderActivity = () => {
@@ -122,7 +203,7 @@ export async function mountTracker(root: Element | null): Promise<void> {
   dateInput.addEventListener("change", renderActivity);
   timeInput.addEventListener("change", renderActivity);
 
-  renderTimetable();
+  renderActivities();
   renderActivity();
 
   if (initialDataset) {
@@ -132,7 +213,7 @@ export async function mountTracker(root: Element | null): Promise<void> {
           return;
         dataset.slots = freshDataset.slots;
         dataset.events = freshDataset.events;
-        renderTimetable();
+        renderActivities();
         renderActivity();
       })
       .catch(() => {

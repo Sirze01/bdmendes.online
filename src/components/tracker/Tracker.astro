@@ -21,9 +21,16 @@ console.log("Fetched tracker dataset:", trackerDataset);
     subtitle="Change the date and time to see what he must be doing, according to his routine, at any moment of the year."
   />
 
-  <Snapshot />
-  <Timetable />
-  <DateTimeControls />
+  <div class="relative">
+    <div class="absolute right-0 top-0 z-20">
+      <DateTimeControls />
+    </div>
+
+    <div class="space-y-4 pt-14">
+      <Snapshot />
+      <Timetable />
+    </div>
+  </div>
 </section>
 
 <script>

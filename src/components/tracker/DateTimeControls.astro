@@ -1,7 +1,7 @@
-<section class="w-full flex justify-end" data-role="datetime-chip-area">
+<section data-role="datetime-chip-area">
   <details class="dropdown dropdown-end">
     <summary
-      class="btn btn-sm btn-outline normal-case max-w-full"
+      class="btn btn-sm btn-outline normal-case max-w-full bg-base-100/95"
       data-role="summary-chip"
     >
       --
@@ -13,13 +13,23 @@
       <div class="space-y-2">
         <label class="form-control">
           <span class="label-text text-xs">Date</span>
-          <input data-role="date" type="date" class="input input-bordered input-sm" />
+          <input
+            data-role="date"
+            type="date"
+            class="input input-bordered input-sm"
+          />
         </label>
         <label class="form-control">
           <span class="label-text text-xs">Time</span>
-          <input data-role="time" type="time" class="input input-bordered input-sm" />
+          <input
+            data-role="time"
+            type="time"
+            class="input input-bordered input-sm"
+          />
         </label>
-        <button data-role="live" class="btn btn-sm btn-ghost">Use Current Time</button>
+        <button data-role="live" class="btn btn-sm btn-ghost"
+          >Use Current Time</button
+        >
       </div>
     </div>
   </details>
