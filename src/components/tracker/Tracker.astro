@@ -8,7 +8,6 @@ import { getTrackerDataset } from "../../lib/birthday/store";
 // Fetch data during server render
 const trackerDataset = await getTrackerDataset();
 const datasetJson = JSON.stringify(trackerDataset);
-console.log("Fetched tracker dataset:", trackerDataset);
 ---
 
 <section

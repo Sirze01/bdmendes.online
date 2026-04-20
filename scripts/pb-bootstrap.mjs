@@ -1,16 +1,12 @@
 import PocketBase from "pocketbase";
 
-const pbUrl =
-  process.env.PB_URL ||
-  process.env.PUBLIC_POCKETBASE_URL ||
-  "http://127.0.0.1:8090";
+const pbUrl = process.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
 const superuserEmail = process.env.PB_SUPERUSER_EMAIL || "devadmin@example.com";
 const superuserPassword = process.env.PB_SUPERUSER_PASSWORD || "devadmin123456";
-const appName = process.env.PB_APP_NAME || "Birthday Control Center";
+const appName = process.env.PB_APP_NAME || "Parody homepage";
 const appUrl = process.env.PB_APP_URL || "http://127.0.0.1:4321";
-const senderName = process.env.PB_SENDER_NAME || "Birthday Ops";
-const senderAddress =
-  process.env.PB_SENDER_ADDRESS || "no-reply@birthday.local";
+const senderName = process.env.PB_SENDER_NAME || "Parody homepage";
+const senderAddress = process.env.PB_SENDER_ADDRESS || "no-reply@parody.local";
 const smtpEnabled = String(process.env.PB_SMTP_ENABLED || "false") === "true";
 const smtpHost = process.env.PB_SMTP_HOST || "";
 const smtpPort = Number(process.env.PB_SMTP_PORT || 587);
