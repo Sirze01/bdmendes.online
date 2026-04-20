@@ -86,8 +86,23 @@ const completeTitle =
     {TRANSITION_API && <ClientRouter />}
   </head>
 
-  <body class="flex justify-center">
-    <div class="drawer md:drawer-open w-4xl divide-x divide-base-300">
+  <body class="festive-shell flex justify-center">
+    <div aria-hidden="true" class="festive-orb festive-orb-a party-bounce">
+    </div>
+    <div
+      aria-hidden="true"
+      class="festive-orb festive-orb-b party-float party-delay-1"
+    >
+    </div>
+    <div
+      aria-hidden="true"
+      class="festive-orb festive-orb-c party-bounce party-delay-2"
+    >
+    </div>
+
+    <div
+      class="drawer md:drawer-open w-4xl divide-x divide-base-300 relative z-10"
+    >
       <input id="my-drawer" type="checkbox" class="drawer-toggle" />
       <SideBar sideBarActiveItemID={sideBarActiveItemID} />
       <div class="drawer-content">

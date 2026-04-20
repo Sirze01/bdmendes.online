@@ -7,7 +7,10 @@ export interface Props {
 const { title, subtitle } = Astro.props;
 ---
 
-<div class="mb-4">
-  <h2 class="text-2xl font-bold">{title}</h2>
+<div class="section-party">
+  <h2 class="text-2xl font-bold section-party-title">
+    <span aria-hidden="true" class="party-hat party-wobble"></span>
+    <span>{title}</span>
+  </h2>
   {subtitle && <p class="text-sm text-base-content/70 mt-1">{subtitle}</p>}
 </div>

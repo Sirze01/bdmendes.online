@@ -18,13 +18,21 @@ const iconSize = 26;
 ---
 
 <div class="flex items-center justify-between gap-3 flex-wrap w-full mb-4">
-  <a href={path} class="text-3xl font-bold">{title}</a>
+  <a
+    href={path}
+    class="text-3xl font-bold festive-title inline-flex items-center gap-2"
+  >
+    <span aria-hidden="true" class="party-hat party-wobble"></span>
+    <span>{title}</span>
+  </a>
   <div class="flex gap-2 items-center mt-0.5">
     <slot />
     {
       selector && (
         <div class="flex gap-2 items-center">
-          <span class="badge badge-outline leading-4 pb-0.5 text-center">{selector}</span>
+          <span class="badge badge-outline leading-4 pb-0.5 text-center">
+            {selector}
+          </span>
           <a href={path}>
             <Icon name="mdi:filter-off" size={iconSize} />
           </a>

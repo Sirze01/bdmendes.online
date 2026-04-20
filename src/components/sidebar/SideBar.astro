@@ -14,7 +14,12 @@ const { sideBarActiveItemID } = Astro.props;
   <aside
     class="px-2 pt-2 min-h-dvh w-52 bg-base-100 text-base-content flex flex-col"
   >
-    <a href="/" class="my-4 self-center max-h-[50svh] aspect-square h-24">
+    <a
+      href="/"
+      class="my-4 self-center max-h-[50svh] aspect-square h-24 party-avatar-wrap"
+    >
+      <span aria-hidden="true" class="party-avatar-hat party-hat party-wobble"
+      ></span>
       <img
         class="object-contain w-full h-full rounded-full saturate-80 brightness-90"
         src="/assets/about-me/cv-profile.jpg"
