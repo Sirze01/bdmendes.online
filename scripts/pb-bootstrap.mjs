@@ -22,6 +22,18 @@ const googleOauthEnabled =
   String(process.env.PB_GOOGLE_OAUTH_ENABLED || "false") === "true";
 const googleClientId = process.env.PB_GOOGLE_CLIENT_ID || "";
 const googleClientSecret = process.env.PB_GOOGLE_CLIENT_SECRET || "";
+const githubOauthEnabled =
+  String(process.env.PB_GITHUB_OAUTH_ENABLED || "false") === "true";
+const githubClientId = process.env.PB_GITHUB_CLIENT_ID || "";
+const githubClientSecret = process.env.PB_GITHUB_CLIENT_SECRET || "";
+const discordOauthEnabled =
+  String(process.env.PB_DISCORD_OAUTH_ENABLED || "false") === "true";
+const discordClientId = process.env.PB_DISCORD_CLIENT_ID || "";
+const discordClientSecret = process.env.PB_DISCORD_CLIENT_SECRET || "";
+const instagramOauthEnabled =
+  String(process.env.PB_INSTAGRAM_OAUTH_ENABLED || "false") === "true";
+const instagramClientId = process.env.PB_INSTAGRAM_CLIENT_ID || "";
+const instagramClientSecret = process.env.PB_INSTAGRAM_CLIENT_SECRET || "";
 
 const pb = new PocketBase(pbUrl);
 
@@ -37,8 +49,24 @@ function dateField(name, required = false, options = {}) {
   return { type: "date", name, required, ...options };
 }
 
+function fileField(name, required = false, options = {}) {
+  return { type: "file", name, required, ...options };
+}
+
 function selectField(name, values, required = false, options = {}) {
   return { type: "select", name, required, values, ...options };
+}
+
+function trackerImageFields() {
+  return [
+    textField("images", false, { max: 4000 }),
+    textField("imageOrder", false, { max: 6000 }),
+    fileField("photos", false, {
+      maxSelect: 12,
+      maxSize: 5242880,
+      mimeTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+    }),
+  ];
 }
 
 const exampleTrackerActivities = [
@@ -48,8 +76,9 @@ const exampleTrackerActivities = [
     startHour: 8,
     endHour: 11,
     title: "Coffee analytics and dramatic life planning",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes:
       "The morning starts with spreadsheets, calendar triage, and one optimistic playlist.",
   },
@@ -59,8 +88,9 @@ const exampleTrackerActivities = [
     startHour: 18,
     endHour: 22,
     title: "Long evening walk and weather commentary",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes: "Usually becomes a full diplomatic summit about ice cream choices.",
   },
   {
@@ -69,8 +99,9 @@ const exampleTrackerActivities = [
     startHour: 19,
     endHour: 22,
     title: "Board games and tactical snacks",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes:
       "Expect rule clarifications, dramatic pauses, and a lot of diplomacy.",
   },
@@ -80,8 +111,9 @@ const exampleTrackerActivities = [
     startHour: 10,
     endHour: 13,
     title: "Blanket armor and slow coding",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes: "Tea is mandatory. Ambition is negotiable.",
   },
 ];
@@ -89,27 +121,34 @@ const exampleTrackerActivities = [
 const exampleTrackerEvents = [
   {
     date: "2026-04-12",
+    startAt: "2026-04-12T09:00",
+    endAt: "2026-04-12T23:00",
     title: "Website launch day",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes:
       "The schedule is suspended while the birthday site is celebrated in public.",
   },
   {
     date: "2026-04-18",
+    startAt: "2026-04-18T10:00",
+    endAt: "2026-04-18T23:00",
     title: "Birthday main character day",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1464349153735-7db50ed83c84?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes:
       "All normal tasks are replaced with cake logistics and selective availability.",
   },
   {
     date: "2026-04-19",
-    startHour: 12,
-    endHour: 14,
+    startAt: "2026-04-19T12:00",
+    endAt: "2026-04-19T14:00",
     title: "Lunch with friends",
-    photoUrl:
+    images: [
       "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80",
+    ],
     notes:
       "A timed event for food, conversation, and unnecessary dessert analysis.",
   },
@@ -117,6 +156,7 @@ const exampleTrackerEvents = [
 
 const exampleGuestbookMessages = [
   {
+    posterDisplayName: "oldfriend@example.com",
     authorName: "Old Friend",
     authorEmail: "oldfriend@example.com",
     text: "Happy birthday legend. Your snack optimization algorithm changed lives.",
@@ -124,6 +164,7 @@ const exampleGuestbookMessages = [
     createdAt: "2026-04-10T12:00:00.000Z",
   },
   {
+    posterDisplayName: "trustedcousin@example.com",
     authorName: "Trusted Cousin",
     authorEmail: "trustedcousin@example.com",
     text: "I can confirm the timetable is accurate and the coffee output is elite.",
@@ -131,6 +172,7 @@ const exampleGuestbookMessages = [
     createdAt: "2026-04-11T09:30:00.000Z",
   },
   {
+    posterDisplayName: "guest@example.com",
     authorName: "Guest Awaiting Review",
     authorEmail: "guest@example.com",
     text: "Leaving a message that should appear after moderation.",
@@ -160,19 +202,45 @@ async function upsertCollection(definition) {
 }
 
 function getOauthProviders(existingProviders = []) {
-  const filtered = existingProviders.filter((item) => item?.name !== "google");
-  if (!googleOauthEnabled || !googleClientId || !googleClientSecret) {
-    return filtered;
-  }
+  const filtered = existingProviders.filter(
+    (item) =>
+      !["google", "github", "discord", "instagram"].includes(item?.name),
+  );
+  const configured = [];
 
-  return [
-    ...filtered,
-    {
+  if (googleOauthEnabled && googleClientId && googleClientSecret) {
+    configured.push({
       name: "google",
       clientId: googleClientId,
       clientSecret: googleClientSecret,
-    },
-  ];
+    });
+  }
+
+  if (githubOauthEnabled && githubClientId && githubClientSecret) {
+    configured.push({
+      name: "github",
+      clientId: githubClientId,
+      clientSecret: githubClientSecret,
+    });
+  }
+
+  if (discordOauthEnabled && discordClientId && discordClientSecret) {
+    configured.push({
+      name: "discord",
+      clientId: discordClientId,
+      clientSecret: discordClientSecret,
+    });
+  }
+
+  if (instagramOauthEnabled && instagramClientId && instagramClientSecret) {
+    configured.push({
+      name: "instagram",
+      clientId: instagramClientId,
+      clientSecret: instagramClientSecret,
+    });
+  }
+
+  return [...filtered, ...configured];
 }
 
 async function updateAppSettings() {
@@ -225,10 +293,7 @@ async function seedExampleData() {
   }
 
   for (const event of exampleTrackerEvents) {
-    const timeFilter =
-      event.startHour != null && event.endHour != null
-        ? ` && startHour = ${event.startHour} && endHour = ${event.endHour}`
-        : "";
+    const timeFilter = event.startAt ? ` && startAt = "${event.startAt}"` : "";
 
     await upsertRecord(
       "tracker_events",
@@ -308,7 +373,7 @@ async function main() {
       numberField("startHour", true, { min: 0, max: 23, onlyInt: true }),
       numberField("endHour", true, { min: 1, max: 24, onlyInt: true }),
       textField("title", true, { max: 180 }),
-      textField("photoUrl", false, { max: 500 }),
+      ...trackerImageFields(),
       textField("notes", false, { max: 1000 }),
     ],
   });
@@ -326,10 +391,10 @@ async function main() {
       "@request.auth.collectionName = '_superusers' || @request.auth.role = 'admin'",
     fields: [
       dateField("date", true),
-      numberField("startHour", false, { min: 0, max: 23, onlyInt: true }),
-      numberField("endHour", false, { min: 1, max: 24, onlyInt: true }),
+      textField("startAt", false, { max: 30 }),
+      textField("endAt", false, { max: 30 }),
       textField("title", true, { max: 180 }),
-      textField("photoUrl", false, { max: 500 }),
+      ...trackerImageFields(),
       textField("notes", false, { max: 1000 }),
     ],
   });
@@ -347,6 +412,7 @@ async function main() {
     deleteRule:
       "@request.auth.collectionName = '_superusers' || @request.auth.role = 'admin'",
     fields: [
+      textField("posterDisplayName", false, { max: 120 }),
       textField("authorName", true, { max: 80 }),
       textField("authorEmail", false, { max: 255 }),
       textField("text", true, { max: 500 }),

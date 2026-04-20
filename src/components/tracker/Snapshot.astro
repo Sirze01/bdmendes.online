@@ -21,8 +21,43 @@ import StatusBadge from "@components/common/StatusBadge.astro";
       data-role="activity-image"
       src=""
       alt="Routine snapshot"
-      class="w-full rounded-lg object-cover max-h-80 hidden"
+      class="w-full rounded-lg object-cover max-h-80 hidden cursor-zoom-in"
       loading="lazy"
     />
+
+    <div
+      data-role="activity-gallery"
+      class="grid grid-cols-3 sm:grid-cols-4 gap-2 hidden"
+    >
+    </div>
+
+    <dialog data-role="image-lightbox" class="modal">
+      <div class="modal-box max-w-5xl bg-base-100/95 border border-base-300">
+        <img
+          data-role="lightbox-image"
+          src=""
+          alt="Enlarged activity"
+          class="w-full rounded-lg object-contain max-h-[80vh]"
+        />
+        <div class="modal-action justify-between">
+          <button
+            data-role="lightbox-prev"
+            class="btn btn-sm btn-outline"
+            type="button">Previous</button
+          >
+          <form method="dialog">
+            <button class="btn btn-sm">Close</button>
+          </form>
+          <button
+            data-role="lightbox-next"
+            class="btn btn-sm btn-outline"
+            type="button">Next</button
+          >
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
+    </dialog>
   </div>
 </section>

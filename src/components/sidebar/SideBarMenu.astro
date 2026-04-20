@@ -7,11 +7,12 @@ export interface Props {
 
 const { sideBarActiveItemID } = Astro.props;
 const cleanId = sideBarActiveItemID?.replace(/\d+/g, "");
+const baseRoutes = Object.entries(ROUTES).filter(([key]) => key !== "admin");
 ---
 
-<ul class="menu w-full grow overflow-y-auto gap-1">
+<ul class="menu w-full grow overflow-y-auto gap-1" data-role="sidebar-menu">
   {
-    Object.entries(ROUTES).map(([key, value]) => (
+    baseRoutes.map(([key, value]) => (
       <li>
         <a
           class={`py-2.5 text-base ${cleanId == key ? "menu-active" : ""}`}

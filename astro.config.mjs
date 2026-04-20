@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import icon from "astro-icon";
 
 export default defineConfig({
-  site: "https://bdmendes.com",
+  site: "https://bdmendes.online",
   vite: {
     plugins: [
       tailwindcss({
@@ -11,7 +11,5 @@ export default defineConfig({
       }),
     ],
   },
-  integrations: [
-    icon(),
-  ],
+  integrations: [icon()],
 });

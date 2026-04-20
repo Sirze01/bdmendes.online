@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 
+import CookieBanner from "@components/common/CookieBanner.astro";
 import SideBar from "@components/sidebar/SideBar.astro";
 import { ClientRouter } from "astro:transitions";
 import { Icon } from "astro-icon/components";
@@ -103,7 +104,7 @@ const completeTitle =
         </div>
 
         <main
-          class={"p-6 md:p-8 mx-auto w-full flex justify-center" +
+          class={"p-6 pb-28 md:p-8 md:pb-32 mx-auto w-full flex justify-center" +
             (index ? "" : " pagefind-exclude")}
         >
           <div class={shrink ? "" : "w-full"}>
@@ -112,5 +113,6 @@ const completeTitle =
         </main>
       </div>
     </div>
+    <CookieBanner />
   </body>
 </html>

@@ -1,8 +1,9 @@
 ---
 import SectionHeader from "@components/common/SectionHeader.astro";
+import { Icon } from "astro-icon/components";
 ---
 
-<section data-guestbook class="space-y-4">
+<section data-guestbook class="space-y-3">
   <SectionHeader
     title="Guestbook"
     subtitle="Leave a birthday message. New messages are reviewed before publication."
@@ -12,32 +13,119 @@ import SectionHeader from "@components/common/SectionHeader.astro";
     data-role="guestbook-form"
     class="card bg-base-200 border border-base-300"
   >
-    <div class="card-body p-4 gap-3">
-      <label class="form-control">
-        <span class="label-text text-sm">Your name</span>
-        <input
-          type="text"
-          name="authorName"
-          maxlength="80"
-          class="input input-bordered"
-          placeholder="Your name"
-          required
-        />
-      </label>
-
-      <label class="form-control">
-        <span class="label-text text-sm">Your message</span>
-        <textarea
-          name="text"
-          maxlength="500"
-          class="textarea textarea-bordered min-h-24"
-          placeholder="Write a birthday message"
-          required></textarea>
-      </label>
-
-      <button class="btn btn-primary self-start" type="submit"
-        >Submit message</button
+    <div class="card-body p-4 md:p-5 gap-4 md:gap-5">
+      <div
+        class="grid gap-4 md:gap-5 items-stretch md:grid-cols-[minmax(0,1fr)_14rem]"
       >
+        <div class="flex h-full flex-col gap-3 md:gap-4">
+          <div class="space-y-2">
+            <label
+              for="guestbook-author"
+              class="text-sm font-medium text-base-content/80"
+            >
+              Your name
+            </label>
+            <input
+              id="guestbook-author"
+              type="text"
+              name="authorName"
+              maxlength="80"
+              class="input input-bordered w-full"
+              placeholder="Your name"
+              required
+            />
+          </div>
+
+          <div class="flex flex-1 flex-col gap-2">
+            <label
+              for="guestbook-message"
+              class="text-sm font-medium text-base-content/80"
+            >
+              Your message
+            </label>
+            <textarea
+              id="guestbook-message"
+              name="text"
+              maxlength="500"
+              class="textarea textarea-bordered min-h-28 h-full w-full"
+              placeholder="Write a birthday message"
+              required></textarea>
+          </div>
+        </div>
+
+        <div data-role="composer-side" class="flex h-full flex-col gap-3">
+          <div
+            data-role="oauth-panel"
+            class="flex-1 rounded-lg border border-base-300 bg-base-100 p-3 space-y-2"
+          >
+            <p
+              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
+            >
+              Login with OAuth
+            </p>
+            <div
+              class="grid grid-cols-4 md:grid-cols-2 gap-2"
+              data-role="oauth-buttons"
+            >
+              <button
+                data-role="oauth-github"
+                class="btn btn-outline btn-square w-full h-10"
+                type="button"
+                title="Login with GitHub"
+                aria-label="Login with GitHub"
+              >
+                <Icon name="mdi:github" size="18" />
+              </button>
+              <button
+                data-role="oauth-google"
+                class="btn btn-outline btn-square w-full h-10"
+                type="button"
+                title="Login with Google"
+                aria-label="Login with Google"
+              >
+                <Icon name="mdi:google" size="18" />
+              </button>
+              <button
+                data-role="oauth-discord"
+                class="btn btn-outline btn-square w-full h-10"
+                type="button"
+                title="Login with Discord"
+                aria-label="Login with Discord"
+              >
+                <Icon name="mdi:discord" size="18" />
+              </button>
+              <button
+                data-role="oauth-instagram"
+                class="btn btn-outline btn-square w-full h-10"
+                type="button"
+                title="Login with Instagram"
+                aria-label="Login with Instagram"
+              >
+                <Icon name="mdi:instagram" size="18" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            data-role="submit-panel"
+            class="rounded-lg border border-base-300 bg-base-100 p-3"
+          >
+            <button
+              data-role="submit-message"
+              class="btn btn-primary w-full"
+              type="submit"
+            >
+              Submit message
+            </button>
+            <p
+              data-role="composer-auth-hint"
+              class="mt-2 text-xs leading-relaxed text-base-content/70"
+            >
+            </p>
+          </div>
+        </div>
+      </div>
+
       <p data-role="feedback" class="text-sm text-base-content/70"></p>
     </div>
   </form>

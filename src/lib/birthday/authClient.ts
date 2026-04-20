@@ -11,74 +11,137 @@ export function mountAuthPanel(root: Element | null): void {
   if (!root) return;
 
   const status = root.querySelector<HTMLElement>("[data-role='auth-status']");
-  const registerForm = root.querySelector<HTMLFormElement>("[data-role='register-form']");
-  const loginForm = root.querySelector<HTMLFormElement>("[data-role='login-form']");
-  const oauthButton = root.querySelector<HTMLButtonElement>("[data-role='oauth-google']");
-  const logoutButton = root.querySelector<HTMLButtonElement>("[data-role='logout']");
+  const passwordLoginForm = root.querySelector<HTMLFormElement>(
+    "[data-role='password-login-form']",
+  );
+  const passwordEmailInput = root.querySelector<HTMLInputElement>(
+    "[data-role='password-login-email']",
+  );
+  const passwordInput = root.querySelector<HTMLInputElement>(
+    "[data-role='password-login-password']",
+  );
+  const passwordLoginSubmit = root.querySelector<HTMLButtonElement>(
+    "[data-role='password-login-submit']",
+  );
+  const oauthGithubButton = root.querySelector<HTMLButtonElement>(
+    "[data-role='oauth-github']",
+  );
+  const oauthGoogleButton = root.querySelector<HTMLButtonElement>(
+    "[data-role='oauth-google']",
+  );
+  const oauthDiscordButton = root.querySelector<HTMLButtonElement>(
+    "[data-role='oauth-discord']",
+  );
+  const oauthInstagramButton = root.querySelector<HTMLButtonElement>(
+    "[data-role='oauth-instagram']",
+  );
 
-  if (!status || !registerForm || !loginForm || !oauthButton || !logoutButton) return;
+  if (
+    !status ||
+    !passwordLoginForm ||
+    !passwordEmailInput ||
+    !passwordInput ||
+    !passwordLoginSubmit ||
+    !oauthGithubButton ||
+    !oauthGoogleButton ||
+    !oauthDiscordButton ||
+    !oauthInstagramButton
+  )
+    return;
 
   const pb = getPocketBase();
+  const providers = [
+    oauthGithubButton,
+    oauthGoogleButton,
+    oauthDiscordButton,
+    oauthInstagramButton,
+  ];
+
+  const setBusyState = (busy: boolean) => {
+    passwordEmailInput.disabled = busy;
+    passwordInput.disabled = busy;
+    passwordLoginSubmit.disabled = busy;
+    providers.forEach((button) => {
+      button.disabled = busy;
+    });
+  };
+  const redirect = new URLSearchParams(window.location.search).get("redirect");
+
+  const redirectIfNeeded = () => {
+    if (!redirect) return;
+    if (!redirect.startsWith("/")) return;
+    window.location.href = redirect;
+  };
 
   const updateStatus = () => {
     if (pb.authStore.isValid && pb.authStore.record?.email) {
       const email = String(pb.authStore.record.email);
       localStorage.setItem(AUTH_EMAIL_KEY, email);
       status.textContent = `Signed in as ${email}`;
+      redirectIfNeeded();
       return;
     }
     localStorage.removeItem(AUTH_EMAIL_KEY);
-    status.textContent = "Not signed in.";
+    status.textContent = "Not signed in. Choose an OAuth provider to continue.";
   };
 
-  registerForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const formData = new FormData(registerForm);
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "").trim();
-
+  const authenticateWithProvider = async (
+    provider: "github" | "google" | "discord" | "instagram",
+  ) => {
+    status.textContent = "Opening OAuth login...";
+    setBusyState(true);
     try {
-      await pb.collection("users").create({
-        email,
-        password,
-        passwordConfirm: password,
-      });
-      await pb.collection("users").requestVerification(email);
-      status.textContent = "Registration complete. Check email for verification link.";
-      registerForm.reset();
-    } catch (error) {
-      status.textContent = `Registration failed: ${(error as Error).message}`;
-    }
-  });
-
-  loginForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const formData = new FormData(loginForm);
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "").trim();
-
-    try {
-      await pb.collection("users").authWithPassword(email, password);
-      status.textContent = "Login successful.";
-      loginForm.reset();
-      updateStatus();
-    } catch (error) {
-      status.textContent = `Login failed: ${(error as Error).message}`;
-    }
-  });
-
-  oauthButton.addEventListener("click", async () => {
-    try {
-      await pb.collection("users").authWithOAuth2({ provider: "google" });
+      await pb.collection("users").authWithOAuth2({ provider });
       updateStatus();
     } catch (error) {
       status.textContent = `OAuth failed: ${(error as Error).message}`;
+    } finally {
+      setBusyState(false);
+    }
+  };
+
+  passwordLoginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = passwordEmailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!email || !password) {
+      status.textContent = "Please enter email and password.";
+      return;
+    }
+
+    status.textContent = "Logging in...";
+    setBusyState(true);
+
+    try {
+      await pb.collection("users").authWithPassword(email, password);
+      passwordLoginForm.reset();
+      updateStatus();
+    } catch (error) {
+      status.textContent = `Login failed: ${(error as Error).message}`;
+    } finally {
+      setBusyState(false);
     }
   });
 
-  logoutButton.addEventListener("click", () => {
-    pb.authStore.clear();
-    localStorage.removeItem(AUTH_EMAIL_KEY);
+  oauthGithubButton.addEventListener("click", () => {
+    void authenticateWithProvider("github");
+  });
+
+  oauthGoogleButton.addEventListener("click", () => {
+    void authenticateWithProvider("google");
+  });
+
+  oauthDiscordButton.addEventListener("click", () => {
+    void authenticateWithProvider("discord");
+  });
+
+  oauthInstagramButton.addEventListener("click", () => {
+    void authenticateWithProvider("instagram");
+  });
+
+  pb.authStore.onChange(() => {
     updateStatus();
   });
 

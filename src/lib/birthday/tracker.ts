@@ -28,13 +28,58 @@ export function getDayLabel(day: number): string {
   return dayNames[day] ?? "Unknown";
 }
 
-function isMatchingEvent(date: Date, event: SpecialEvent): boolean {
-  let dateLabel: string;
-  try {
-    dateLabel = date.toISOString().slice(0, 10);
-  } catch {
-    return false;
+function resolvePhotoUrls(item: {
+  imageUrls?: string[];
+  photoUrl?: string;
+  photoUrls?: string[];
+}): string[] {
+  const urls: string[] = [];
+
+  if (Array.isArray(item.imageUrls)) {
+    item.imageUrls.forEach((url) => {
+      if (typeof url === "string" && url.trim()) {
+        urls.push(url.trim());
+      }
+    });
   }
+
+  if (Array.isArray(item.photoUrls)) {
+    item.photoUrls.forEach((url) => {
+      if (typeof url === "string" && url.trim()) {
+        urls.push(url.trim());
+      }
+    });
+  }
+
+  if (item.photoUrl && item.photoUrl.trim()) {
+    urls.push(item.photoUrl.trim());
+  }
+
+  return Array.from(new Set(urls));
+}
+
+function isMatchingEvent(date: Date, event: SpecialEvent): boolean {
+  const parseDateTime = (value?: string): Date | null => {
+    if (!value) return null;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  const startAt = parseDateTime(event.startAt);
+  const endAt = parseDateTime(event.endAt);
+
+  if (startAt && endAt) {
+    return date >= startAt && date < endAt;
+  }
+
+  if (startAt) {
+    const startDay = `${startAt.getFullYear()}-${String(startAt.getMonth() + 1).padStart(2, "0")}-${String(startAt.getDate()).padStart(2, "0")}`;
+    const currentDay = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return startDay === currentDay;
+  }
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const dateLabel = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   const eventDate = event.date;
   if (!eventDate) return false;
   return eventDate === dateLabel;
@@ -60,18 +105,22 @@ export function resolveActivity(
   const event = data.events
     .filter((item) => isMatchingEvent(date, item))
     .sort((a, b) => {
-      const aTime = Date.parse(a.date ?? "");
-      const bTime = Date.parse(b.date ?? "");
+      const aSortValue = a.startAt ?? `${a.date ?? ""}T00:00`;
+      const bSortValue = b.startAt ?? `${b.date ?? ""}T00:00`;
+      const aTime = Date.parse(aSortValue);
+      const bTime = Date.parse(bSortValue);
       if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
       if (Number.isNaN(aTime)) return 1;
       if (Number.isNaN(bTime)) return -1;
       return bTime - aTime;
     })[0];
   if (event) {
+    const photoUrls = resolvePhotoUrls(event);
     return {
       source: "event",
       title: event.title,
-      photoUrl: event.photoUrl,
+      photoUrl: photoUrls[0],
+      photoUrls,
       notes: event.notes,
     };
   }
@@ -81,10 +130,12 @@ export function resolveActivity(
     isMatchingActivity(date, season, item),
   );
   if (slot) {
+    const photoUrls = resolvePhotoUrls(slot);
     return {
       source: "activity",
       title: slot.title,
-      photoUrl: slot.photoUrl,
+      photoUrl: photoUrls[0],
+      photoUrls,
       notes: slot.notes,
     };
   }
@@ -93,5 +144,6 @@ export function resolveActivity(
     source: "none",
     title: "No routine item configured for this date and time.",
     photoUrl: "",
+    photoUrls: [],
   };
 }

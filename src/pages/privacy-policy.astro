@@ -1,0 +1,134 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Privacy Policy"
+  description="Privacy policy for bdmendes.online, including OAuth data handling details."
+  currentPage={1}
+>
+  <article class="prose prose-invert max-w-3xl">
+    <h1>Privacy Policy</h1>
+    <p><strong>Effective date:</strong> April 20, 2026</p>
+
+    <p>
+      This Privacy Policy explains how bdmendes.online collects, uses, and
+      protects personal information. It also describes how information is
+      processed when you sign in with third-party OAuth providers.
+    </p>
+
+    <h2>Who we are</h2>
+    <p>
+      bdmendes.online is a personal website used for interactive features such
+      as guestbook posting and moderation.
+    </p>
+
+    <h2>Information we collect</h2>
+    <p>Depending on your actions, we may collect:</p>
+    <ul>
+      <li>Basic profile information returned by OAuth providers.</li>
+      <li>Your email address when available from the provider.</li>
+      <li>Your display name, username, or profile metadata.</li>
+      <li>Guestbook content and moderation status.</li>
+      <li>Technical logs required for security and service operation.</li>
+    </ul>
+
+    <h2>OAuth provider data</h2>
+    <p>
+      When you authenticate with an OAuth provider (for example, Instagram,
+      Google, GitHub, or Discord), we may receive and store:
+    </p>
+    <ul>
+      <li>Account identifier from the OAuth response.</li>
+      <li>Profile name or username provided by the selected provider.</li>
+      <li>Email address, if provided by the selected provider.</li>
+      <li>Profile picture URL, if provided by the selected provider.</li>
+    </ul>
+    <p>
+      We use this information only to authenticate your account, personalize
+      your identity display on the website, and apply authorization rules.
+    </p>
+
+    <h2>How we use information</h2>
+    <ul>
+      <li>Account authentication and session management.</li>
+      <li>Access control for moderation/admin functionality.</li>
+      <li>Displaying your chosen identity in interactive features.</li>
+      <li>Abuse prevention, fraud detection, and security monitoring.</li>
+    </ul>
+
+    <h2>Cookies and similar storage</h2>
+    <p>
+      We use only essential cookies and similar browser storage technologies
+      needed to operate the site securely.
+    </p>
+    <ul>
+      <li>
+        Authentication and security storage used for login/session behavior,
+        including OAuth sign-in flows.
+      </li>
+      <li>
+        A localStorage preference that records whether the cookie notice has
+        been dismissed.
+      </li>
+    </ul>
+    <p>
+      We do not use advertising cookies, tracking cookies, or analytics cookies.
+    </p>
+    <p>
+      You can clear cookies/localStorage in your browser settings at any time,
+      but authentication and other core features may stop working until you sign
+      in again.
+    </p>
+
+    <h2>Data sharing</h2>
+    <p>
+      We do not sell personal information. We only share data with service
+      providers that are required to operate the website (for example,
+      infrastructure and authentication tooling).
+    </p>
+
+    <h2>Data retention</h2>
+    <p>
+      Account and content data are retained only as long as needed to operate
+      the service, meet security requirements, and support moderation.
+    </p>
+
+    <h2>Your rights and choices</h2>
+    <p>You may request to:</p>
+    <ul>
+      <li>Access the personal data associated with your account.</li>
+      <li>Correct inaccurate account data.</li>
+      <li>Delete your account-related data.</li>
+      <li>Revoke OAuth access from your provider settings.</li>
+    </ul>
+
+    <h2>Data deletion requests</h2>
+    <p>
+      To request deletion of account data obtained through OAuth, contact:
+      <a href="mailto:inquiries@bdmendes.online">inquiries@bdmendes.online</a>
+    </p>
+    <p>
+      Include the provider used and enough information for us to identify your
+      account safely.
+    </p>
+
+    <h2>Security</h2>
+    <p>
+      We use reasonable technical and organizational measures to protect
+      personal information against unauthorized access, loss, or misuse.
+    </p>
+
+    <h2>Policy updates</h2>
+    <p>
+      This policy may be updated over time. Material changes will be reflected
+      by updating the effective date above.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Privacy questions can be sent to
+      <a href="mailto:inquiries@bdmendes.online">inquiries@bdmendes.online</a>.
+    </p>
+  </article>
+</BaseLayout>

@@ -1,71 +1,94 @@
 ---
 import SectionHeader from "@components/common/SectionHeader.astro";
+import { Icon } from "astro-icon/components";
 ---
 
 <section data-auth-panel class="space-y-4">
   <SectionHeader
     title="Authentication"
-    subtitle="Use PocketBase auth for trusted posting and admin moderation access."
+    subtitle="Use OAuth to sign in. Use the sidebar auth element to sign out."
   />
 
   <p data-role="auth-status" class="text-sm text-base-content/70"></p>
 
-  <div class="grid lg:grid-cols-2 gap-4">
+  <div class="grid gap-4 lg:grid-cols-2">
     <form
-      data-role="register-form"
       class="card bg-base-200 border border-base-300"
+      data-role="password-login-form"
     >
-      <div class="card-body p-4 gap-2">
-        <h3 class="font-semibold">Register</h3>
-        <input
-          class="input input-bordered"
-          name="email"
-          type="email"
-          placeholder="Email"
-          required
-        />
-        <input
-          class="input input-bordered"
-          name="password"
-          type="password"
-          placeholder="Password"
-          required
-        />
-        <button class="btn btn-primary" type="submit">Create account</button>
+      <div class="card-body p-4 gap-3">
+        <h3 class="font-semibold">Login with email and password</h3>
+        <label class="form-control gap-1">
+          <span class="label-text text-xs text-base-content/70">Email</span>
+          <input
+            class="input input-bordered"
+            data-role="password-login-email"
+            type="email"
+            name="email"
+            required
+            autocomplete="email"
+          />
+        </label>
+        <label class="form-control gap-1">
+          <span class="label-text text-xs text-base-content/70">Password</span>
+          <input
+            class="input input-bordered"
+            data-role="password-login-password"
+            type="password"
+            name="password"
+            required
+            autocomplete="current-password"
+          />
+        </label>
+        <button
+          class="btn btn-primary"
+          data-role="password-login-submit"
+          type="submit"
+        >
+          Login
+        </button>
       </div>
     </form>
 
-    <form
-      data-role="login-form"
-      class="card bg-base-200 border border-base-300"
-    >
-      <div class="card-body p-4 gap-2">
-        <h3 class="font-semibold">Login</h3>
-        <input
-          class="input input-bordered"
-          name="email"
-          type="email"
-          placeholder="Email"
-          required
-        />
-        <input
-          class="input input-bordered"
-          name="password"
-          type="password"
-          placeholder="Password"
-          required
-        />
-        <div class="flex gap-2 flex-wrap">
-          <button class="btn btn-primary" type="submit">Login</button>
-          <button class="btn btn-outline" data-role="oauth-google" type="button"
-            >Google OAuth</button
+    <div class="card bg-base-200 border border-base-300">
+      <div class="card-body p-4 gap-3">
+        <h3 class="font-semibold">Choose an OAuth provider</h3>
+        <div class="grid gap-2 sm:grid-cols-2" data-role="oauth-provider-grid">
+          <button
+            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
+            data-role="oauth-github"
+            type="button"
           >
-          <button class="btn btn-ghost" data-role="logout" type="button"
-            >Logout</button
+            <Icon name="mdi:github" size="18" />
+            GitHub
+          </button>
+          <button
+            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
+            data-role="oauth-google"
+            type="button"
           >
+            <Icon name="mdi:google" size="18" />
+            Google
+          </button>
+          <button
+            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
+            data-role="oauth-discord"
+            type="button"
+          >
+            <Icon name="mdi:discord" size="18" />
+            Discord
+          </button>
+          <button
+            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
+            data-role="oauth-instagram"
+            type="button"
+          >
+            <Icon name="mdi:instagram" size="18" />
+            Instagram
+          </button>
         </div>
       </div>
-    </form>
+    </div>
   </div>
 </section>
 

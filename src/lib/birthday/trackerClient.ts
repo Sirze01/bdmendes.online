@@ -65,9 +65,29 @@ export async function mountTracker(root: Element | null): Promise<void> {
   const activityImage = root.querySelector<HTMLImageElement>(
     "[data-role='activity-image']",
   );
+  const activityGallery = root.querySelector<HTMLElement>(
+    "[data-role='activity-gallery']",
+  );
+  const lightbox = root.querySelector<HTMLDialogElement>(
+    "[data-role='image-lightbox']",
+  );
+  const lightboxImage = root.querySelector<HTMLImageElement>(
+    "[data-role='lightbox-image']",
+  );
+  const lightboxPrev = root.querySelector<HTMLButtonElement>(
+    "[data-role='lightbox-prev']",
+  );
+  const lightboxNext = root.querySelector<HTMLButtonElement>(
+    "[data-role='lightbox-next']",
+  );
   const activitiesGroups = root.querySelector<HTMLElement>(
     "[data-role='activities-groups']",
   );
+  const dateTimeArea = root.querySelector<HTMLElement>(
+    "[data-role='datetime-chip-area']",
+  );
+  const dateTimeDropdown =
+    dateTimeArea?.querySelector<HTMLDetailsElement>("details");
   const statusBadge = root.querySelector<HTMLElement>(".badge");
   const initialDataset = root.dataset.initialTrackerDataset;
 
@@ -79,11 +99,33 @@ export async function mountTracker(root: Element | null): Promise<void> {
     !activityTitle ||
     !activityNotes ||
     !activityImage ||
+    !activityGallery ||
+    !lightbox ||
+    !lightboxImage ||
+    !lightboxPrev ||
+    !lightboxNext ||
     !activitiesGroups ||
     !statusBadge
   ) {
     return;
   }
+
+  let currentPhotoUrls: string[] = [];
+  let lightboxIndex = 0;
+
+  const renderLightbox = () => {
+    if (!currentPhotoUrls.length) return;
+    lightboxImage.src = currentPhotoUrls[lightboxIndex] ?? "";
+  };
+
+  const openLightboxAt = (index: number) => {
+    if (!currentPhotoUrls.length) return;
+    lightboxIndex = Math.max(0, Math.min(index, currentPhotoUrls.length - 1));
+    renderLightbox();
+    if (!lightbox.open) {
+      lightbox.showModal();
+    }
+  };
 
   const dataset = initialDataset
     ? (JSON.parse(initialDataset) as Awaited<
@@ -176,8 +218,33 @@ export async function mountTracker(root: Element | null): Promise<void> {
     activityTitle.textContent = activity.title;
     activityNotes.textContent = activity.notes ?? "No additional notes.";
 
-    if (activity.photoUrl) {
-      activityImage.src = activity.photoUrl;
+    currentPhotoUrls = Array.isArray(activity.photoUrls)
+      ? activity.photoUrls.filter(Boolean)
+      : activity.photoUrl
+        ? [activity.photoUrl]
+        : [];
+
+    activityGallery.innerHTML = "";
+    if (currentPhotoUrls.length > 1) {
+      activityGallery.classList.remove("hidden");
+      currentPhotoUrls.forEach((url, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "rounded-md overflow-hidden border border-base-300 hover:border-base-content/40";
+        button.innerHTML = `<img src='${url}' alt='Activity photo ${index + 1}' class='w-full h-20 object-cover' loading='lazy' />`;
+        button.addEventListener("click", () => {
+          activityImage.src = url;
+          openLightboxAt(index);
+        });
+        activityGallery.appendChild(button);
+      });
+    } else {
+      activityGallery.classList.add("hidden");
+    }
+
+    if (currentPhotoUrls.length > 0) {
+      activityImage.src = currentPhotoUrls[0];
       activityImage.classList.remove("hidden");
     } else {
       activityImage.removeAttribute("src");
@@ -193,12 +260,48 @@ export async function mountTracker(root: Element | null): Promise<void> {
     statusBadge.textContent = activity.source;
   };
 
+  activityImage.addEventListener("click", () => {
+    if (!currentPhotoUrls.length) return;
+    const currentIndex = Math.max(
+      0,
+      currentPhotoUrls.findIndex((url) => url === activityImage.src),
+    );
+    openLightboxAt(currentIndex);
+  });
+
+  lightboxPrev.addEventListener("click", () => {
+    if (!currentPhotoUrls.length) return;
+    lightboxIndex =
+      (lightboxIndex - 1 + currentPhotoUrls.length) % currentPhotoUrls.length;
+    renderLightbox();
+  });
+
+  lightboxNext.addEventListener("click", () => {
+    if (!currentPhotoUrls.length) return;
+    lightboxIndex = (lightboxIndex + 1) % currentPhotoUrls.length;
+    renderLightbox();
+  });
+
   liveButton.addEventListener("click", () => {
     const liveNow = new Date();
     dateInput.value = toLocalDateInputValue(liveNow);
     timeInput.value = toLocalTimeInputValue(liveNow);
     renderActivity();
   });
+
+  if (dateTimeArea && dateTimeDropdown) {
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (!dateTimeDropdown.open) return;
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (dateTimeArea.contains(target)) return;
+        dateTimeDropdown.removeAttribute("open");
+      },
+      true,
+    );
+  }
 
   dateInput.addEventListener("change", renderActivity);
   timeInput.addEventListener("change", renderActivity);
