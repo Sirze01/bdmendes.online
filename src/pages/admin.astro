@@ -1,16 +1,14 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import AdminPanel from "@components/admin/AdminPanel.astro";
+import SectionHeader from "@src/components/common/SectionHeader.astro";
 ---
 
 <BaseLayout title="Admin" sideBarActiveItemID="admin" currentPage={1}>
-  <div class="mb-8">
-    <div class="font-normal text-xl py-1">Operations</div>
-    <div class="text-4xl font-bold">Routine and Moderation Admin</div>
-    <p class="text-base-content/80 mt-2 max-w-3xl">
-      This panel is restricted by PocketBase auth rules and user roles.
-    </p>
-  </div>
+  <SectionHeader
+    title="Activities and Moderation Admin Panel"
+    subtitle="Manage activity slots, special events, and pending guestbook submissions."
+  />
 
   <AdminPanel />
 </BaseLayout>

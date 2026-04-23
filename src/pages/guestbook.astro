@@ -1,6 +1,8 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import GuestbookPanel from "@components/guestbook/GuestbookPanel.astro";
+
+const name = process.env.NAME || "the birthday person";
 ---
 
 <BaseLayout title="Guestbook" sideBarActiveItemID="guestbook" currentPage={1}>
@@ -8,8 +10,7 @@ import GuestbookPanel from "@components/guestbook/GuestbookPanel.astro";
     <div class="festive-kicker">Birthday Wall</div>
     <div class="text-4xl font-bold festive-title">Leave A Message</div>
     <p class="text-base-content/80 mt-2 max-w-3xl">
-      Messages are reviewed before being published. Verified and trusted users
-      can be fast-tracked by admins.
+      Leave a message for {name}'s birthday!
     </p>
     <div class="party-row" aria-hidden="true">
       <span class="party-ball party-float"></span>

@@ -1,0 +1,20 @@
+---
+export interface Props {
+  term: string;
+  wordClass: string;
+}
+
+const { term, wordClass } = Astro.props;
+---
+
+<article class="card bg-base-100 border border-base-300">
+  <div class="card-body p-4 gap-2">
+    <div class="flex items-baseline gap-2">
+      <h3 class="font-bold text-lg">{term}</h3>
+      <span class="text-xs italic text-base-content/60">{wordClass}</span>
+    </div>
+    <p class="text-sm leading-relaxed text-base-content/80">
+      <slot />
+    </p>
+  </div>
+</article>

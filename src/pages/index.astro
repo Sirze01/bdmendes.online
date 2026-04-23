@@ -1,23 +1,38 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import Tracker from "@components/tracker/Tracker.astro";
+import DictionaryEntry from "@components/common/DictionaryEntry.astro";
+const name = process.env.NAME || "the birthday person";
 ---
 
 <BaseLayout title="Home" sideBarActiveItemID="home" currentPage={1}>
   <div class="mb-8 festive-hero">
-    <div class="festive-kicker">Birthday Ops Dashboard</div>
-    <div class="text-4xl font-bold festive-title">bdmendes.online</div>
+    <div class="festive-kicker">{name} Tracker</div>
+    <div class="text-4xl font-bold festive-title">
+      Welcome to bdmendes.online!
+    </div>
     <p class="px-0 py-3 text-base-content/80 max-w-3xl">
-      Explore what he should be doing at any date and time of the year. Switch
-      the clock, jump seasons, and inspect special events in one place.
+      This is a paradoxical tracker for the life of {name}, developed to
+      celebrate the 25<sup>th</sup> birthday of our amazing and super <i
+        >online</i
+      > friend.
     </p>
+
     <div class="party-row" aria-hidden="true">
       <span class="party-ball party-bounce"></span>
       <span class="party-ball party-ball-alt party-float party-delay-1"></span>
       <span class="party-ball party-ball-cool party-bounce party-delay-2"
       ></span>
     </div>
+    <DictionaryEntry term="Being Online" wordClass="noun phrase">
+      In Bruno's own definiton, someone online is full of surprises, reglularly
+      exceeding expectations in the most opportune moments. Someone who is
+      online is always there for you, and can be counted on to bring joy and
+      excitement, no matter if you're starting an adventure, or at the end of a
+      boring work day. Being online is not just a state of being, but a way of
+      life. A way of consistently being creative, supportive, and fun to be
+      around. To be online is to be a true friend.
+    </DictionaryEntry>
   </div>
-
   <Tracker />
 </BaseLayout>
