@@ -19,6 +19,6 @@ const { message, showStatus = false } = Astro.props;
       </div>
     </div>
     <p class="text-sm leading-relaxed">{message.text}</p>
-    {showStatus && <StatusBadge status={message.status} />}
+    {showStatus && <StatusBadge content={message.status} />}
   </div>
 </article>
