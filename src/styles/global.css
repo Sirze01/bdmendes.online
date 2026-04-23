@@ -23,9 +23,224 @@
   --breakpoint-sm: 576px;
 }
 
+@keyframes party-bounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+  75% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+}
+
+@keyframes party-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes party-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-6deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+}
+
 @layer utilities {
   .badge {
     @apply h-fit;
+  }
+
+  .party-bounce {
+    animation: party-bounce 2.8s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .party-float {
+    animation: party-float 5.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .party-wobble {
+    animation: party-wobble 2.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .party-delay-1 {
+    animation-delay: 0.35s;
+  }
+
+  .party-delay-2 {
+    animation-delay: 0.7s;
+  }
+}
+
+@layer components {
+  .festive-shell {
+    background:
+      radial-gradient(circle at 12% 12%, color-mix(in oklab, var(--color-warning) 18%, transparent) 0%, transparent 45%),
+      radial-gradient(circle at 88% 16%, color-mix(in oklab, var(--color-secondary) 20%, transparent) 0%, transparent 44%),
+      radial-gradient(circle at 45% 86%, color-mix(in oklab, var(--color-accent) 18%, transparent) 0%, transparent 42%);
+    min-height: 100dvh;
+    position: relative;
+  }
+
+  .festive-orb {
+    border-radius: 9999px;
+    pointer-events: none;
+    position: fixed;
+    filter: blur(0.4px);
+    opacity: 0.4;
+    z-index: 1;
+  }
+
+  .festive-orb-a {
+    background: color-mix(in oklab, var(--color-warning) 65%, var(--color-base-100));
+    width: 3rem;
+    height: 3rem;
+    top: 6rem;
+    left: 1rem;
+  }
+
+  .festive-orb-b {
+    background: color-mix(in oklab, var(--color-primary) 60%, var(--color-base-100));
+    width: 2.25rem;
+    height: 2.25rem;
+    top: 11.5rem;
+    right: 1.25rem;
+  }
+
+  .festive-orb-c {
+    background: color-mix(in oklab, var(--color-accent) 58%, var(--color-base-100));
+    width: 1.8rem;
+    height: 1.8rem;
+    bottom: 6rem;
+    right: 2.2rem;
+  }
+
+  .festive-hero {
+    border: 1px dashed color-mix(in oklab, var(--color-warning) 40%, transparent);
+    background: color-mix(in oklab, var(--color-base-200) 84%, transparent);
+    border-radius: 1rem;
+    padding: 1rem;
+    box-shadow: 0 8px 28px color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  }
+
+  .festive-kicker {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    color: color-mix(in oklab, var(--color-base-content) 64%, transparent);
+  }
+
+  .festive-title {
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .party-row {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+
+  .party-ball {
+    width: 0.78rem;
+    height: 0.78rem;
+    border-radius: 9999px;
+    box-shadow: inset 0 1px 2px rgb(255 255 255 / 35%);
+    background: color-mix(in oklab, var(--color-accent) 70%, var(--color-base-100));
+  }
+
+  .party-ball-alt {
+    background: color-mix(in oklab, var(--color-warning) 72%, var(--color-base-100));
+  }
+
+  .party-ball-cool {
+    background: color-mix(in oklab, var(--color-secondary) 70%, var(--color-base-100));
+  }
+
+  .section-party {
+    position: relative;
+    border-left: 3px solid color-mix(in oklab, var(--color-warning) 50%, transparent);
+    padding-left: 0.8rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .section-party::after {
+    content: "";
+    position: absolute;
+    left: -0.42rem;
+    top: 0.55rem;
+    width: 0.64rem;
+    height: 0.64rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-warning) 72%, var(--color-base-100));
+  }
+
+  .section-party-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .party-hat {
+    width: 0;
+    height: 0;
+    border-left: 0.38rem solid transparent;
+    border-right: 0.38rem solid transparent;
+    border-bottom: 0.75rem solid color-mix(in oklab, var(--color-warning) 80%, var(--color-base-100));
+    transform-origin: bottom center;
+  }
+
+  .party-avatar-wrap {
+    position: relative;
+  }
+
+  .party-avatar-hat {
+    position: absolute;
+    top: -0.7rem;
+    left: 52%;
+    transform: translateX(-50%) rotate(14deg);
+    z-index: 4;
+  }
+
+  .party-avatar-hat::after {
+    content: "";
+    position: absolute;
+    top: -0.22rem;
+    left: -0.12rem;
+    width: 0.22rem;
+    height: 0.22rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-error) 70%, var(--color-base-100));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-bounce,
+  .party-float,
+  .party-wobble,
+  .party-delay-1,
+  .party-delay-2 {
+    animation: none !important;
   }
 }
 

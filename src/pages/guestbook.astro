@@ -4,13 +4,19 @@ import GuestbookPanel from "@components/guestbook/GuestbookPanel.astro";
 ---
 
 <BaseLayout title="Guestbook" sideBarActiveItemID="guestbook" currentPage={1}>
-  <div class="mb-8">
-    <div class="font-normal text-xl py-1">Birthday Wall</div>
-    <div class="text-4xl font-bold">Leave A Message</div>
+  <div class="mb-8 festive-hero">
+    <div class="festive-kicker">Birthday Wall</div>
+    <div class="text-4xl font-bold festive-title">Leave A Message</div>
     <p class="text-base-content/80 mt-2 max-w-3xl">
       Messages are reviewed before being published. Verified and trusted users
       can be fast-tracked by admins.
     </p>
+    <div class="party-row" aria-hidden="true">
+      <span class="party-ball party-float"></span>
+      <span class="party-ball party-ball-cool party-bounce party-delay-1"
+      ></span>
+      <span class="party-ball party-ball-alt party-float party-delay-2"></span>
+    </div>
   </div>
 
   <GuestbookPanel />
