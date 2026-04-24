@@ -72,9 +72,7 @@ const exampleTrackerActivities = [
     startHour: 8,
     endHour: 11,
     title: "Coffee analytics and dramatic life planning",
-    images: [
-      "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes:
       "The morning starts with spreadsheets, calendar triage, and one optimistic playlist.",
   },
@@ -84,9 +82,7 @@ const exampleTrackerActivities = [
     startHour: 18,
     endHour: 22,
     title: "Long evening walk and weather commentary",
-    images: [
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes: "Usually becomes a full diplomatic summit about ice cream choices.",
   },
   {
@@ -95,9 +91,7 @@ const exampleTrackerActivities = [
     startHour: 19,
     endHour: 22,
     title: "Board games and tactical snacks",
-    images: [
-      "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes:
       "Expect rule clarifications, dramatic pauses, and a lot of diplomacy.",
   },
@@ -107,9 +101,7 @@ const exampleTrackerActivities = [
     startHour: 10,
     endHour: 13,
     title: "Blanket armor and slow coding",
-    images: [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes: "Tea is mandatory. Ambition is negotiable.",
   },
 ];
@@ -120,9 +112,7 @@ const exampleTrackerEvents = [
     startAt: "2026-04-12T09:00",
     endAt: "2026-04-12T23:00",
     title: "Website launch day",
-    images: [
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes:
       "The schedule is suspended while the birthday site is celebrated in public.",
   },
@@ -131,9 +121,7 @@ const exampleTrackerEvents = [
     startAt: "2026-04-18T10:00",
     endAt: "2026-04-18T23:00",
     title: "Birthday main character day",
-    images: [
-      "https://images.unsplash.com/photo-1464349153735-7db50ed83c84?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes:
       "All normal tasks are replaced with cake logistics and selective availability.",
   },
@@ -142,9 +130,7 @@ const exampleTrackerEvents = [
     startAt: "2026-04-19T12:00",
     endAt: "2026-04-19T14:00",
     title: "Lunch with friends",
-    images: [
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80",
-    ],
+    images: ["/assets/about-me/bdmendes-2022.jpg"],
     notes:
       "A timed event for food, conversation, and unnecessary dessert analysis.",
   },
@@ -266,29 +252,78 @@ async function updateAppSettings() {
   console.log("Updated PocketBase app settings (meta/smtp).");
 }
 
+function toFormDataPayload(record) {
+  const formData = new FormData();
+
+  for (const [key, value] of Object.entries(record)) {
+    if (value === undefined || value === null) continue;
+
+    if (Array.isArray(value)) {
+      formData.set(
+        key,
+        value
+          .map((item) => String(item ?? "").trim())
+          .filter(Boolean)
+          .join("\n"),
+      );
+      continue;
+    }
+
+    formData.set(key, String(value));
+  }
+
+  return formData;
+}
+
 async function upsertRecord(collectionName, filter, record) {
+  const payload = toFormDataPayload(record);
+
   try {
     const existing = await pb
       .collection(collectionName)
       .getFirstListItem(filter);
-    await pb.collection(collectionName).update(existing.id, record);
+    await pb.collection(collectionName).update(existing.id, payload);
     console.log(`Updated seed record in ${collectionName}: ${filter}`);
   } catch {
-    await pb.collection(collectionName).create(record);
-    console.log(`Created seed record in ${collectionName}: ${filter}`);
+    try {
+      await pb.collection(collectionName).create(payload);
+      console.log(`Created seed record in ${collectionName}: ${filter}`);
+    } catch (createError) {
+      const details =
+        createError && typeof createError === "object"
+          ? JSON.stringify(createError, null, 2)
+          : String(createError);
+      console.error(
+        `Failed creating seed record in ${collectionName} for filter: ${filter}`,
+      );
+      console.error(`Record payload: ${JSON.stringify(record, null, 2)}`);
+      console.error(`Create error details: ${details}`);
+      throw createError;
+    }
   }
 }
 
-async function seedExampleData() {
-  for (const slot of exampleTrackerActivities) {
+async function seedData(
+  activities = exampleTrackerActivities,
+  events = exampleTrackerEvents,
+  messages = exampleGuestbookMessages,
+) {
+  for (const slot of activities) {
+    const slotRecord = {
+      ...slot,
+      dayOfWeek: String(slot.dayOfWeek),
+      startHour: String(slot.startHour),
+      endHour: String(slot.endHour),
+    };
+
     await upsertRecord(
       "tracker_activities",
       `season = \"${slot.season}\" && dayOfWeek = ${slot.dayOfWeek} && startHour = ${slot.startHour} && endHour = ${slot.endHour} && title = \"${slot.title.replaceAll('"', '\\"')}\"`,
-      slot,
+      slotRecord,
     );
   }
 
-  for (const event of exampleTrackerEvents) {
+  for (const event of events) {
     const timeFilter = event.startAt ? ` && startAt = "${event.startAt}"` : "";
 
     await upsertRecord(
@@ -297,7 +332,7 @@ async function seedExampleData() {
       event,
     );
   }
-  for (const message of exampleGuestbookMessages) {
+  for (const message of messages) {
     await upsertRecord(
       "guestbook_messages",
       `createdAt = \"${message.createdAt}\" && authorName = \"${message.authorName.replaceAll('"', '\\"')}\"`,
@@ -306,6 +341,132 @@ async function seedExampleData() {
   }
 
   console.log("Seeded example PocketBase data.");
+}
+
+function sameStringArray(a = [], b = []) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function normalizeSlot(slot) {
+  return {
+    ...slot,
+    endHour: slot.endHour === 0 ? 24 : slot.endHour,
+    images: Array.isArray(slot.images) ? slot.images : [],
+  };
+}
+
+function generateActivitiesFromProfiles({
+  templates,
+  seasonDayProfiles,
+  overrides = [],
+}) {
+  const generated = [];
+
+  for (const [season, dayProfiles] of Object.entries(seasonDayProfiles)) {
+    for (const [dayKey, profileName] of Object.entries(dayProfiles)) {
+      const dayOfWeek = Number(dayKey);
+      const blocks = templates[profileName] || [];
+
+      for (const block of blocks) {
+        generated.push(
+          normalizeSlot({
+            season,
+            dayOfWeek,
+            startHour: block.startHour,
+            endHour: block.endHour,
+            title: block.title,
+            notes: block.notes,
+            images: block.images,
+          }),
+        );
+      }
+    }
+  }
+
+  const byDay = new Map();
+  for (const slot of generated) {
+    const key = `${slot.season}:${slot.dayOfWeek}`;
+    const slots = byDay.get(key) || [];
+    slots.push(slot);
+    byDay.set(key, slots);
+  }
+
+  // Overrides replace any intersecting base ranges for the same season/day.
+  for (const rawOverride of overrides) {
+    const override = normalizeSlot(rawOverride);
+    if (override.endHour <= override.startHour) continue;
+
+    const key = `${override.season}:${override.dayOfWeek}`;
+    const daySlots = byDay.get(key) || [];
+    const nextDaySlots = [];
+
+    for (const slot of daySlots) {
+      const hasOverlap =
+        slot.startHour < override.endHour && override.startHour < slot.endHour;
+
+      if (!hasOverlap) {
+        nextDaySlots.push(slot);
+        continue;
+      }
+
+      if (slot.startHour < override.startHour) {
+        nextDaySlots.push({
+          ...slot,
+          endHour: override.startHour,
+        });
+      }
+
+      if (override.endHour < slot.endHour) {
+        nextDaySlots.push({
+          ...slot,
+          startHour: override.endHour,
+        });
+      }
+    }
+
+    nextDaySlots.push(override);
+    byDay.set(key, nextDaySlots);
+  }
+
+  const result = [];
+
+  for (const slots of byDay.values()) {
+    slots.sort((a, b) => a.startHour - b.startHour);
+
+    for (let i = 1; i < slots.length; i += 1) {
+      const previous = slots[i - 1];
+      const current = slots[i];
+      if (current.startHour < previous.endHour) {
+        throw new Error(
+          `Overlapping slots for ${current.season} day ${current.dayOfWeek}: ${previous.title} and ${current.title}`,
+        );
+      }
+    }
+
+    const merged = [];
+    for (const slot of slots) {
+      const last = merged[merged.length - 1];
+      if (
+        last &&
+        last.endHour === slot.startHour &&
+        last.title === slot.title &&
+        (last.notes || "") === (slot.notes || "") &&
+        sameStringArray(last.images || [], slot.images || [])
+      ) {
+        last.endHour = slot.endHour;
+      } else {
+        merged.push({ ...slot });
+      }
+    }
+
+    result.push(...merged);
+  }
+
+  return result;
 }
 
 async function main() {
@@ -365,8 +526,8 @@ async function main() {
       selectField("season", ["spring", "summer", "autumn", "winter"], true, {
         maxSelect: 1,
       }),
-      numberField("dayOfWeek", true, { min: 0, max: 6, onlyInt: true }),
-      numberField("startHour", true, { min: 0, max: 23, onlyInt: true }),
+      numberField("dayOfWeek", false, { min: 0, max: 6, onlyInt: true }),
+      numberField("startHour", false, { min: 0, max: 23, onlyInt: true }),
       numberField("endHour", true, { min: 1, max: 24, onlyInt: true }),
       textField("title", true, { max: 180 }),
       ...trackerImageFields(),
@@ -419,12 +580,453 @@ async function main() {
     ],
   });
 
-  await seedExampleData();
+  const templates = {
+    monday: [
+      {
+        startHour: 0,
+        endHour: 8,
+        title: "Sleeping and dreaming about being online",
+  
+      },
+      {
+        startHour: 8,
+        endHour: 9,
+        title: "Infinite baths // Washing over me at last",
+  
+        notes:
+          "https://open.spotify.com/track/3lGs8BwNj35qaBx3uSOQdR?si=bedd4b0ad0cf4c12",
+      },
+      {
+        startHour: 9,
+        endHour: 12,
+        title: "Morning routine and online presence calibration",
+  
+      },
+      {
+        startHour: 12,
+        endHour: 13,
+        title: "Lunch break",
+      },
+      {
+        startHour: 13,
+        endHour: 18,
+        title: "Afternoon grind and PR review",
+  
+        notes:
+          "This code is not functional enough. Requesting changes with no suggestions and a vague 'make it more online' comment.",
+      },
+      {
+        startHour: 18,
+        endHour: 21,
+        title: "Beer o'clock with friends",
+  
+        notes: '"Manda vir aí umas asinhas"',
+      },
+      {
+        startHour: 21,
+        endHour: 23,
+        title: "Tucking in",
+  
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Late night brainrot and sleep",
+      },
+    ],
+    tuesday: [
+      {
+        startHour: 0,
+        endHour: 8,
+        title: "Dreaming with Scala CLI",
+  
+      },
+      {
+        startHour: 8,
+        endHour: 13,
+        title: "The Great Refactor",
+        notes: "Deleting 500 lines of code to feel something.",
+  
+      },
+      {
+        startHour: 13,
+        endHour: 18,
+        title: "Architecture astronautics",
+        notes:
+          "Drawing boxes on a virtual whiteboard until the logic starts making sense.",
+  
+      },
+      {
+        startHour: 18,
+        endHour: 19,
+        title: 'Walking through "Palácio de Cristal" park',
+        notes:
+          "Trying to see the city view but getting distracted by the turkeys instead.",
+      },
+      {
+        startHour: 19,
+        endHour: 23,
+        title: 'Dinner and episode of "Friends"',
+        notes:
+          "The one where I put hake in the air fryer and it actually turns out good.",
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Reading and falling asleep",
+      },
+    ],
+    wednesday: [
+      {
+        startHour: 0,
+        endHour: 8,
+        title: "Dreaming about check mating Magnus Carlsen in a chess game",
+  
+      },
+      {
+        startHour: 8,
+        endHour: 9,
+        title: "Breakfast and news scrolling",
+  
+      },
+      {
+        startHour: 9,
+        endHour: 12,
+        title:
+          "Implementing a new feature and getting distracted by a random optimization idea",
+      },
+      {
+        startHour: 12,
+        endHour: 14,
+        title: "Lunch and reflection",
+      },
+      {
+        startHour: 14,
+        endHour: 18,
+        title: "Teaching at FEUP",
+        notes:
+          "Explaining the concepts with real-life analogies and funny drawings.",
+      },
+      {
+        startHour: 18,
+        endHour: 23,
+        title: "Evening of self-care and hobbies",
+  
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Writing poetry and then sleeping",
+  
+      },
+    ],
+    thursday: [
+      {
+        startHour: 0,
+        endHour: 8,
+        title:
+          "Enjoing the sweetness of the bedsheets and the warmth of the pillow",
+  
+      },
+      {
+        startHour: 8,
+        endHour: 9,
+        title: 'Enjoing "Metro do Porto"',
+  
+      },
+      {
+        startHour: 9,
+        endHour: 13,
+        title: "Meetings and tasks at work",
+        notes: "Teamwork, collaboration, and a lot of Slack messages.",
+  
+      },
+      {
+        startHour: 13,
+        endHour: 14,
+        title: "Lunch and touching grass",
+        notes:
+          "Stepping outside to feel the sun and the breeze, even if it's just for a few minutes.",
+      },
+      {
+        startHour: 14,
+        endHour: 18,
+        title: "The Great Refactor Part 2: The Beuty and the Beast",
+        notes:
+          "Continuing the refactor from Tuesday, but now with more confidence and less code.",
+      },
+      {
+        startHour: 18,
+        endHour: 20,
+        title: "Cooking as an algorithm",
+        notes:
+          "Optimizing the kitchen workflow for maximum flavor and minimum dishes.",
+      },
+      {
+        startHour: 20,
+        endHour: 23,
+        title: 'Chess championship at "Clube de Xadrez do Porto"',
+        notes:
+          "The oldest chess club in the Iberian Peninsula. And it has the privelege of hosting Bruno's weekly battles.",
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Late night chess analysis and sleep",
+        notes:
+          "Still thinking about the move that gave me the win, and the one that could have got me checkmated. The eternal rollercoaster of emotions.",
+      },
+    ],
+    friday: [
+      {
+        startHour: 0,
+        endHour: 8,
+        title: "Sleeping and dreaming about the perfect codebase",
+  
+      },
+      {
+        startHour: 8,
+        endHour: 9,
+        title:
+          "Enjoying the smell of coffee and the sound of seagulls waking up",
+  
+      },
+      {
+        startHour: 9,
+        endHour: 12,
+        title: "Friday morning flow",
+  
+      },
+      {
+        startHour: 12,
+        endHour: 13,
+        title: "Weekly team lunch",
+  
+      },
+      {
+        startHour: 13,
+        endHour: 17,
+        title: "Last push before the weekend and code cleanup",
+  
+      },
+      {
+        startHour: 17,
+        endHour: 23,
+        title: "Early weekend ritual",
+        notes:
+          "Walk by the river, going out for drinks, or just chilling at home.",
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Late night weekend planning and sleep",
+      },
+    ],
+    saturday: [
+      {
+        startHour: 0,
+        endHour: 10,
+        title: "Sleeping in and recovering from the week",
+      },
+      {
+        startHour: 10,
+        endHour: 12,
+        title: "Gym session and swetting out the stress",
+  
+      },
+      {
+        startHour: 12,
+        endHour: 14,
+        title: "Lunch and youtube rabbit hole",
+        notes:
+          "Starting with a Scala video, moving onto a chess game analysis, and ending up watching a guy covering songs while cooking.",
+      },
+      {
+        startHour: 14,
+        endHour: 18,
+        title: "Side project obsession",
+        notes:
+          "Building the right tool for the job, even if the job is just a fun idea in my head.",
+      },
+      {
+        startHour: 18,
+        endHour: 22,
+        title: "Hanging out with friends and family",
+  
+      },
+      {
+        startHour: 22,
+        endHour: 24,
+        title: "Movie night",
+      },
+    ],
+    sunday: [
+      {
+        startHour: 0,
+        endHour: 10,
+        title: "Sleeping in and dreaming about the perfect chess engine",
+  
+      },
+      {
+        startHour: 10,
+        endHour: 14,
+        title: "Lunch with family",
+      },
+      {
+        startHour: 14,
+        endHour: 18,
+        title: "Pre-Monday triage",
+        notes: "Washing dishes, doing laundry, and tiding up ideas.",
+  
+      },
+      {
+        startHour: 18,
+        endHour: 23,
+        title: "Relaxing and enjoying the Sunday vibes",
+  
+      },
+      {
+        startHour: 23,
+        endHour: 24,
+        title: "Early night and sleep",
+      },
+    ],
+  };
+
+  const seasonDayProfiles = {
+    spring: {
+      0: "sunday",
+      1: "monday",
+      2: "tuesday",
+      3: "wednesday",
+      4: "thursday",
+      5: "friday",
+      6: "saturday",
+    },
+    summer: {
+      0: "sunday",
+      1: "monday",
+      2: "tuesday",
+      3: "wednesday",
+      4: "thursday",
+      5: "friday",
+      6: "saturday",
+    },
+    autumn: {
+      0: "sunday",
+      1: "monday",
+      2: "tuesday",
+      3: "wednesday",
+      4: "thursday",
+      5: "friday",
+      6: "saturday",
+    },
+    winter: {
+      0: "sunday",
+      1: "monday",
+      2: "tuesday",
+      3: "wednesday",
+      4: "thursday",
+      5: "friday",
+      6: "saturday",
+    },
+  };
+
+  const overrides = [
+    // --- SUMMER: High Heat, Low Logic ---
+    {
+      season: "summer",
+      dayOfWeek: 3, // Wednesday
+      startHour: 12,
+      endHour: 14,
+      title: "Thermal throttling and cold brew",
+
+      notes:
+        "My laptop fan sounds like a jet engine. I am currently 40% human, 60% iced coffee.",
+    },
+    {
+      season: "summer",
+      dayOfWeek: 6, // Saturday
+      startHour: 18,
+      endHour: 21,
+      title: "Sunset scouting at Jardim do Morro",
+
+      notes:
+        "Trying to find a spot to sit that doesn't involve being in someone else's TikTok.",
+    },
+    {
+      season: "summer",
+      dayOfWeek: 5, // Friday
+      startHour: 19,
+      endHour: 23,
+      title: "Festa de São João simulations",
+
+      notes:
+        "Practicing the art of hitting strangers with plastic hammers. High-latency social interaction.",
+    },
+
+    // --- AUTUMN: Academic Melancholy & Strategy ---
+    {
+      season: "autumn",
+      dayOfWeek: 4, // Thursday
+      startHour: 20,
+      endHour: 23,
+      title: "Theorycrafting the Sicilian Defense",
+
+      notes:
+        "Staring at a chessboard until the wooden pieces start judging my life choices.",
+    },
+
+    // --- WINTER: Optimization & Cozy Infrastructure ---
+    {
+      season: "winter",
+      dayOfWeek: 0, // Sunday
+      startHour: 16,
+      endHour: 19,
+      title: "Recursive Francesinha Analysis",
+
+      notes: "Rating the sauce's viscosity. A highly scientific Sunday ritual.",
+    },
+    {
+      season: "winter",
+      dayOfWeek: 6, // Saturday
+      startHour: 10,
+      endHour: 13,
+      title: "Hardware triage and cable management",
+      notes:
+        "Untangling the web of wires behind the desk. It's like refactoring, but for the physical world.",
+    },
+
+    // --- SPRING: Re-calibration & Fresh Syntax ---
+    {
+      season: "spring",
+      dayOfWeek: 3, // Wednesday
+      startHour: 17,
+      endHour: 19,
+      title: "Palácio de Cristal Turkey Diplomacy",
+
+      notes:
+        "Negotiating safe passage through the park. The peacocks have accepted me as one of their own.",
+    },
+  ];
+
+  const generatedActivities = generateActivitiesFromProfiles({
+    templates,
+    seasonDayProfiles,
+    overrides,
+  });
+
+  await seedData(generatedActivities, [], []);
 
   console.log("PocketBase bootstrap complete.");
 }
 
 main().catch((error) => {
+  const details =
+    error && typeof error === "object"
+      ? JSON.stringify(error, null, 2)
+      : String(error);
   console.error("Bootstrap failed:", error?.message || error);
+  console.error("Bootstrap error details:", details);
   process.exit(1);
 });
