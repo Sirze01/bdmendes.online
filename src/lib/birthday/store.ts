@@ -11,7 +11,11 @@ import type {
 const EMPTY_ACTIVITY_DATASET: TrackerDataset = { slots: [], events: [] };
 
 function getPocketBase(): PocketBase {
-  const url = import.meta.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
+  const url =
+    import.meta.env.PUBLIC_POCKETBASE_URL ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:8090");
   return new PocketBase(url);
 }
 

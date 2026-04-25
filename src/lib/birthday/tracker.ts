@@ -147,3 +147,107 @@ export function resolveActivity(
     photoUrls: [],
   };
 }
+
+export function findNextScheduledMoment(
+  fromDate: Date,
+  data: TrackerDataset,
+): Date | null {
+  let nextMoment: Date | null = null;
+
+  for (let offset = 0; offset <= 370; offset += 1) {
+    const day = new Date(fromDate);
+    day.setDate(fromDate.getDate() + offset);
+    day.setHours(0, 0, 0, 0);
+
+    const season = getSeason(day);
+    const slots = data.slots.filter(
+      (slot) => slot.season === season && slot.dayOfWeek === day.getDay(),
+    );
+
+    for (const slot of slots) {
+      const slotStart = new Date(day);
+      slotStart.setHours(slot.startHour, 0, 0, 0);
+
+      if (slotStart <= fromDate) continue;
+      if (!nextMoment || slotStart < nextMoment) {
+        nextMoment = slotStart;
+      }
+    }
+  }
+
+  const eventStarts = data.events
+    .map((event) => {
+      if (event.startAt) {
+        const parsed = new Date(event.startAt);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      }
+
+      if (event.date) {
+        const parsed = new Date(`${event.date}T00:00:00`);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      }
+
+      return null;
+    })
+    .filter((value): value is Date => value instanceof Date && value > fromDate)
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  const nextEvent = eventStarts[0] ?? null;
+  if (nextEvent && (!nextMoment || nextEvent < nextMoment)) {
+    return nextEvent;
+  }
+
+  return nextMoment;
+}
+
+export function findPreviousScheduledMoment(
+  fromDate: Date,
+  data: TrackerDataset,
+): Date | null {
+  let previousMoment: Date | null = null;
+
+  for (let offset = 0; offset <= 370; offset += 1) {
+    const day = new Date(fromDate);
+    day.setDate(fromDate.getDate() - offset);
+    day.setHours(0, 0, 0, 0);
+
+    const season = getSeason(day);
+    const slots = data.slots.filter(
+      (slot) => slot.season === season && slot.dayOfWeek === day.getDay(),
+    );
+
+    for (const slot of slots) {
+      const slotEnd = new Date(day);
+      slotEnd.setHours(Math.max(slot.startHour, slot.endHour - 1), 59, 0, 0);
+
+      if (slotEnd >= fromDate) continue;
+      if (!previousMoment || slotEnd > previousMoment) {
+        previousMoment = slotEnd;
+      }
+    }
+  }
+
+  const eventStarts = data.events
+    .map((event) => {
+      if (event.startAt) {
+        const parsed = new Date(event.startAt);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      }
+
+      if (event.date) {
+        const parsed = new Date(`${event.date}T23:59:00`);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      }
+
+      return null;
+    })
+    .filter((value): value is Date => value instanceof Date && value < fromDate)
+    .sort((a, b) => b.getTime() - a.getTime());
+
+  const previousEvent = eventStarts[0] ?? null;
+  if (previousEvent && (!previousMoment || previousEvent > previousMoment)) {
+    return previousEvent;
+  }
+
+  return previousMoment;
+}

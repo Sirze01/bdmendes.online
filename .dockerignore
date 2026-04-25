@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+node_modules
+.devcontainer
+.astro
+dist
+.pocketbase
+.pnpm-store
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*

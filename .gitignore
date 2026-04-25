@@ -9,3 +9,4 @@ package-lock.json
 pb_data/
 .env
 .env.local
+.env.docker

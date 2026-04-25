@@ -6,7 +6,10 @@ import { SOCIALS } from "../../config";
 
 <div class="py-4 w-full space-y-4">
   <SidebarUserItem />
-
+  <div class="text-sm text-base-content/70">
+    <p>Go wish {process.env.NAME || "the birthday person"} a happy birthday!</p>
+    <p>You can also find him on:</p>
+  </div>
   <div class="flex justify-center w-full">
     {
       Object.entries(SOCIALS).map(([key, value]) => (

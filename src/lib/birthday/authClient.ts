@@ -1,9 +1,12 @@
 import PocketBase from "pocketbase";
-
-const AUTH_EMAIL_KEY = "birthday.auth.userEmail";
+import { getAuthEmail, getAuthLabel } from "./authState";
 
 function getPocketBase(): PocketBase {
-  const url = import.meta.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
+  const url =
+    import.meta.env.PUBLIC_POCKETBASE_URL ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:8090");
   return new PocketBase(url);
 }
 
@@ -32,9 +35,6 @@ export function mountAuthPanel(root: Element | null): void {
   const oauthDiscordButton = root.querySelector<HTMLButtonElement>(
     "[data-role='oauth-discord']",
   );
-  const oauthInstagramButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-instagram']",
-  );
 
   if (
     !status ||
@@ -44,18 +44,12 @@ export function mountAuthPanel(root: Element | null): void {
     !passwordLoginSubmit ||
     !oauthGithubButton ||
     !oauthGoogleButton ||
-    !oauthDiscordButton ||
-    !oauthInstagramButton
+    !oauthDiscordButton
   )
     return;
 
   const pb = getPocketBase();
-  const providers = [
-    oauthGithubButton,
-    oauthGoogleButton,
-    oauthDiscordButton,
-    oauthInstagramButton,
-  ];
+  const providers = [oauthGithubButton, oauthGoogleButton, oauthDiscordButton];
 
   const setBusyState = (busy: boolean) => {
     passwordEmailInput.disabled = busy;
@@ -74,19 +68,25 @@ export function mountAuthPanel(root: Element | null): void {
   };
 
   const updateStatus = () => {
-    if (pb.authStore.isValid && pb.authStore.record?.email) {
-      const email = String(pb.authStore.record.email);
-      localStorage.setItem(AUTH_EMAIL_KEY, email);
-      status.textContent = `Signed in as ${email}`;
+    const label = getAuthLabel(pb);
+    if (label) {
+      const email = getAuthEmail(pb);
+      if (email) {
+        localStorage.setItem("birthday.auth.userIdentity", email);
+      } else {
+        localStorage.setItem("birthday.auth.userIdentity", label);
+      }
+      status.textContent = `Signed in as ${label}`;
       redirectIfNeeded();
       return;
     }
-    localStorage.removeItem(AUTH_EMAIL_KEY);
+
+    localStorage.removeItem("birthday.auth.userIdentity");
     status.textContent = "Not signed in. Choose an OAuth provider to continue.";
   };
 
   const authenticateWithProvider = async (
-    provider: "github" | "google" | "discord" | "instagram",
+    provider: "github" | "google" | "discord",
   ) => {
     status.textContent = "Opening OAuth login...";
     setBusyState(true);
@@ -135,10 +135,6 @@ export function mountAuthPanel(root: Element | null): void {
 
   oauthDiscordButton.addEventListener("click", () => {
     void authenticateWithProvider("discord");
-  });
-
-  oauthInstagramButton.addEventListener("click", () => {
-    void authenticateWithProvider("instagram");
   });
 
   pb.authStore.onChange(() => {

@@ -11,6 +11,7 @@ import {
 } from "./store";
 import type { Activity, SpecialEvent } from "./types";
 import PocketBase from "pocketbase";
+import { isAuthenticated } from "./authState";
 
 interface ImageItemManager {
   collect: () => {
@@ -39,14 +40,24 @@ function getDayName(dayOfWeek: number): string {
 }
 
 function getPocketBase(): PocketBase {
-  const url = import.meta.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
+  const url =
+    import.meta.env.PUBLIC_POCKETBASE_URL ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:8090");
   return new PocketBase(url);
 }
 
 function hasAdminPermission(pb: PocketBase): boolean {
-  if (!pb.authStore.isValid || !pb.authStore.record) return false;
+  if (!isAuthenticated(pb)) return false;
 
-  const record = pb.authStore.record as Record<string, unknown>;
+  const authStore = pb.authStore as unknown as {
+    model?: Record<string, unknown>;
+    record?: Record<string, unknown>;
+  };
+  const record = authStore.model ?? authStore.record;
+  if (!record) return false;
+
   const role = typeof record.role === "string" ? record.role : "";
   const collectionName =
     typeof record.collectionName === "string" ? record.collectionName : "";

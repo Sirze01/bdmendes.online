@@ -13,6 +13,10 @@ export const ROUTES = {
 };
 
 export const SOCIALS = {
+  Website: {
+    icon: "mdi:web",
+    url: "https://bdmendes.com",
+  },
   GitHub: {
     icon: "mdi:github",
     url: "https://github.com/bdmendes",
@@ -24,9 +28,5 @@ export const SOCIALS = {
   Email: {
     icon: "mdi:email",
     url: "mailto:bd_mendes@outlook.com",
-  },
-  "RSS Feed": {
-    icon: "mdi:rss",
-    url: "/",
   },
 };

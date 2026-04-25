@@ -1,9 +1,12 @@
 import PocketBase from "pocketbase";
-
-const AUTH_EMAIL_KEY = "birthday.auth.userEmail";
+import { getAuthEmail, getAuthLabel, isAuthenticated } from "./authState";
 
 function getPocketBase(): PocketBase {
-  const url = import.meta.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
+  const url =
+    import.meta.env.PUBLIC_POCKETBASE_URL ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:8090");
   return new PocketBase(url);
 }
 
@@ -62,16 +65,16 @@ function setLoggedOut(link: HTMLAnchorElement) {
   link.href = `/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`;
 }
 
-function setLoggedIn(link: HTMLAnchorElement, email: string) {
+function setLoggedIn(link: HTMLAnchorElement, authLabel: string) {
   const dot = link.querySelector<HTMLElement>("[data-role='sidebar-user-dot']");
-  const label = link.querySelector<HTMLElement>(
+  const labelElement = link.querySelector<HTMLElement>(
     "[data-role='sidebar-user-label']",
   );
   const action = link.querySelector<HTMLElement>(
     "[data-role='sidebar-user-action']",
   );
   if (dot) dot.className = "size-2 rounded-full bg-success";
-  if (label) label.textContent = email;
+  if (labelElement) labelElement.textContent = authLabel;
   if (action) action.textContent = "Logout";
   link.href = "#";
 }
@@ -82,24 +85,25 @@ export function mountSidebarUserItem(link: Element | null): void {
   const pb = getPocketBase();
 
   const syncStatus = () => {
-    if (pb.authStore.isValid && pb.authStore.record?.email) {
-      const email = String(pb.authStore.record.email);
-      localStorage.setItem(AUTH_EMAIL_KEY, email);
-      setLoggedIn(link, email);
+    const authLabel = getAuthLabel(pb);
+    if (isAuthenticated(pb) && authLabel) {
+      const email = getAuthEmail(pb);
+      localStorage.setItem("birthday.auth.userIdentity", email ?? authLabel);
+      setLoggedIn(link, authLabel);
       syncSidebarAdminItem(canAccessAdmin(pb));
       return;
     }
 
-    localStorage.removeItem(AUTH_EMAIL_KEY);
+    localStorage.removeItem("birthday.auth.userIdentity");
     setLoggedOut(link);
     syncSidebarAdminItem(false);
   };
 
   link.addEventListener("click", (event) => {
-    if (!pb.authStore.isValid) return;
+    if (!isAuthenticated(pb)) return;
     event.preventDefault();
     pb.authStore.clear();
-    localStorage.removeItem(AUTH_EMAIL_KEY);
+    localStorage.removeItem("birthday.auth.userIdentity");
     syncStatus();
   });
 

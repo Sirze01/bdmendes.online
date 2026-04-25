@@ -27,6 +27,56 @@ const datasetJson = JSON.stringify(trackerDataset);
 
     <div class="space-y-4 pt-14">
       <Snapshot />
+
+      <section class="card bg-base-200 border border-base-300">
+        <div class="card-body p-4 gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-xl font-semibold">Timeline</h3>
+            <p class="text-sm text-base-content/70">7-day quick navigation</p>
+          </div>
+
+          <div
+            data-role="timeline-days"
+            class="flex gap-3 overflow-x-auto pb-1 snap-x"
+            aria-label="7-day activity timeline"
+          >
+          </div>
+        </div>
+      </section>
+
+      <section class="card bg-base-200 border border-base-300">
+        <div class="card-body p-4 gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-xl font-semibold">Events</h3>
+            <div class="flex items-center gap-2">
+              <button
+                data-role="event-prev"
+                class="btn btn-sm btn-outline"
+                type="button"
+              >
+                Previous
+              </button>
+              <button
+                data-role="event-next"
+                class="btn btn-sm btn-outline"
+                type="button"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+
+          <p data-role="event-slide-count" class="text-sm text-base-content/70">
+          </p>
+
+          <article
+            data-role="event-slide-card"
+            class="event-slide-surface rounded-xl border border-base-300 bg-base-100 p-3 grid gap-3 sm:grid-cols-[1.2fr_1fr]"
+          >
+          </article>
+        </div>
+      </section>
+
       <Timetable />
     </div>
   </div>

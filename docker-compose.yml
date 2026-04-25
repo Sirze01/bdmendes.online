@@ -1,0 +1,72 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NAME: ${NAME:-the birthday person}
+        PUBLIC_POCKETBASE_URL: ${PUBLIC_POCKETBASE_URL:-http://localhost:8090}
+    ports:
+      - 8090:8090
+    volumes:
+      - pocketbase_data:/app/pocketbase/pb_data
+      - pocketbase_hooks:/app/pocketbase/pb_hooks
+      - pocketbase_migrations:/app/pocketbase/pb_migrations
+    environment:
+      # PocketBase Configuration
+      PB_PORT: ${PB_PORT:-8090}
+      PUBLIC_POCKETBASE_URL: ${PUBLIC_POCKETBASE_URL:-http://localhost:8090}
+      PB_APP_NAME: ${PB_APP_NAME:-Parody homepage}
+      PB_APP_URL: ${PB_APP_URL:-http://localhost:8090}
+      PB_SUPERUSER_EMAIL: ${PB_SUPERUSER_EMAIL:-admin@example.com}
+      PB_SUPERUSER_PASSWORD: ${PB_SUPERUSER_PASSWORD:-changeme123}
+      PB_SKIP_BOOTSTRAP: ${PB_SKIP_BOOTSTRAP:-false}
+
+      # SMTP Configuration (optional)
+      PB_SMTP_ENABLED: ${PB_SMTP_ENABLED:-false}
+      PB_SMTP_HOST: ${PB_SMTP_HOST}
+      PB_SMTP_PORT: ${PB_SMTP_PORT:-587}
+      PB_SMTP_USERNAME: ${PB_SMTP_USERNAME}
+      PB_SMTP_PASSWORD: ${PB_SMTP_PASSWORD}
+      PB_SMTP_AUTH_METHOD: ${PB_SMTP_AUTH_METHOD:-PLAIN}
+      PB_SMTP_TLS: ${PB_SMTP_TLS:-false}
+      PB_SENDER_NAME: ${PB_SENDER_NAME:-Parody homepage}
+      PB_SENDER_ADDRESS: ${PB_SENDER_ADDRESS:-no-reply@parody.local}
+
+      # OAuth Configuration (optional)
+      PB_GOOGLE_OAUTH_ENABLED: ${PB_GOOGLE_OAUTH_ENABLED:-false}
+      PB_GOOGLE_CLIENT_ID: ${PB_GOOGLE_CLIENT_ID}
+      PB_GOOGLE_CLIENT_SECRET: ${PB_GOOGLE_CLIENT_SECRET}
+
+      PB_GITHUB_OAUTH_ENABLED: ${PB_GITHUB_OAUTH_ENABLED:-false}
+      PB_GITHUB_CLIENT_ID: ${PB_GITHUB_CLIENT_ID}
+      PB_GITHUB_CLIENT_SECRET: ${PB_GITHUB_CLIENT_SECRET}
+
+      PB_DISCORD_OAUTH_ENABLED: ${PB_DISCORD_OAUTH_ENABLED:-false}
+      PB_DISCORD_CLIENT_ID: ${PB_DISCORD_CLIENT_ID}
+      PB_DISCORD_CLIENT_SECRET: ${PB_DISCORD_CLIENT_SECRET}
+
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    depends_on:
+      - app
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped
+
+volumes:
+  pocketbase_data:
+    driver: local
+  pocketbase_hooks:
+    driver: local
+  pocketbase_migrations:
+    driver: local

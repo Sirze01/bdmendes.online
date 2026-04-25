@@ -2,11 +2,31 @@
 import StatusBadge from "@components/common/StatusBadge.astro";
 ---
 
-<section class="card bg-base-200 border border-base-300">
+<section class="card bg-base-200 border border-base-300" data-role="activity-swipe">
   <div class="card-body p-4 gap-4">
     <div class="flex justify-between items-center">
       <h3 class="text-xl font-semibold">Current Activity</h3>
       <StatusBadge content="none" />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 justify-between">
+      <p class="text-xs text-base-content/60">Swipe on touch devices or use buttons on desktop to move between activities.</p>
+      <div class="hidden sm:flex items-center gap-2">
+        <button
+          data-role="activity-prev"
+          class="btn btn-sm btn-outline"
+          type="button"
+        >
+          Previous Activity
+        </button>
+        <button
+          data-role="activity-next"
+          class="btn btn-sm btn-outline"
+          type="button"
+        >
+          Next Activity
+        </button>
+      </div>
     </div>
 
     <p data-role="activity-title" class="text-lg font-medium">

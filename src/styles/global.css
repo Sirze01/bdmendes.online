@@ -232,6 +232,16 @@
     border-radius: 9999px;
     background: color-mix(in oklab, var(--color-error) 70%, var(--color-base-100));
   }
+
+  .event-slide-surface {
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+
+  .event-slide-surface:active {
+    cursor: grabbing;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

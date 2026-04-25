@@ -1,8 +1,13 @@
 import { listApprovedMessages, submitMessage } from "./store";
 import PocketBase from "pocketbase";
+import { getAuthLabel, isAuthenticated } from "./authState";
 
 function getPocketBase(): PocketBase {
-  const url = import.meta.env.PUBLIC_POCKETBASE_URL || "http://127.0.0.1:8090";
+  const url =
+    import.meta.env.PUBLIC_POCKETBASE_URL ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:8090");
   return new PocketBase(url);
 }
 
@@ -22,9 +27,6 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
   );
   const oauthDiscordButton = root.querySelector<HTMLButtonElement>(
     "[data-role='oauth-discord']",
-  );
-  const oauthInstagramButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-instagram']",
   );
   const submitButton = root.querySelector<HTMLButtonElement>(
     "[data-role='submit-message']",
@@ -50,7 +52,6 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
     !oauthGithubButton ||
     !oauthGoogleButton ||
     !oauthDiscordButton ||
-    !oauthInstagramButton ||
     !oauthPanel ||
     !composerSide ||
     !submitButton ||
@@ -62,18 +63,26 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
 
   const pb = getPocketBase();
 
-  const providers = [
-    oauthGithubButton,
-    oauthGoogleButton,
-    oauthDiscordButton,
-    oauthInstagramButton,
-  ];
+  const providers = [oauthGithubButton, oauthGoogleButton, oauthDiscordButton];
 
   const fillAuthorNameFromAuth = () => {
-    if (!pb.authStore.isValid || !pb.authStore.record) return;
+    if (!isAuthenticated(pb)) return;
     if (authorNameInput.value.trim().length > 0) return;
 
-    const record = pb.authStore.record as Record<string, unknown>;
+    const record =
+      ((
+        pb.authStore as unknown as {
+          model?: Record<string, unknown>;
+          record?: Record<string, unknown>;
+        }
+      ).model ??
+        (
+          pb.authStore as unknown as {
+            model?: Record<string, unknown>;
+            record?: Record<string, unknown>;
+          }
+        ).record) ||
+      {};
     const displayName =
       (typeof record.displayName === "string" && record.displayName.trim()) ||
       (typeof record.name === "string" && record.name.trim()) ||
@@ -87,7 +96,7 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
   };
 
   const authenticateWithProvider = async (
-    provider: "github" | "google" | "discord" | "instagram",
+    provider: "github" | "google" | "discord",
   ) => {
     feedback.textContent = "Opening OAuth login...";
     providers.forEach((button) => {
@@ -110,7 +119,8 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
   };
 
   const updateComposerState = () => {
-    const isLoggedIn = pb.authStore.isValid;
+    const isLoggedIn = isAuthenticated(pb);
+    const authLabel = getAuthLabel(pb);
     submitButton.disabled = !isLoggedIn;
     submitButton.textContent = isLoggedIn ? "Submit message" : "Login required";
     oauthPanel.classList.toggle("hidden", isLoggedIn);
@@ -126,7 +136,9 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
     if (!isLoggedIn) {
       composerAuthHint.textContent = "Please login to submit a message.";
     } else {
-      composerAuthHint.textContent = "";
+      composerAuthHint.textContent = authLabel
+        ? `Signed in as ${authLabel}.`
+        : "";
     }
   };
 
@@ -220,13 +232,8 @@ export async function mountGuestbook(root: Element | null): Promise<void> {
   });
 
   oauthDiscordButton.addEventListener("click", () => {
-    if (pb.authStore.isValid) return;
+    if (isAuthenticated(pb)) return;
     void authenticateWithProvider("discord");
-  });
-
-  oauthInstagramButton.addEventListener("click", () => {
-    if (pb.authStore.isValid) return;
-    void authenticateWithProvider("instagram");
   });
 
   pb.authStore.onChange(() => {

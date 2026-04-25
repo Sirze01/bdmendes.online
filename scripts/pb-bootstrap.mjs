@@ -26,10 +26,6 @@ const discordOauthEnabled =
   String(process.env.PB_DISCORD_OAUTH_ENABLED || "false") === "true";
 const discordClientId = process.env.PB_DISCORD_CLIENT_ID || "";
 const discordClientSecret = process.env.PB_DISCORD_CLIENT_SECRET || "";
-const instagramOauthEnabled =
-  String(process.env.PB_INSTAGRAM_OAUTH_ENABLED || "false") === "true";
-const instagramClientId = process.env.PB_INSTAGRAM_CLIENT_ID || "";
-const instagramClientSecret = process.env.PB_INSTAGRAM_CLIENT_SECRET || "";
 
 const pb = new PocketBase(pbUrl);
 
@@ -185,8 +181,7 @@ async function upsertCollection(definition) {
 
 function getOauthProviders(existingProviders = []) {
   const filtered = existingProviders.filter(
-    (item) =>
-      !["google", "github", "discord", "instagram"].includes(item?.name),
+    (item) => !["google", "github", "discord"].includes(item?.name),
   );
   const configured = [];
 
@@ -211,14 +206,6 @@ function getOauthProviders(existingProviders = []) {
       name: "discord",
       clientId: discordClientId,
       clientSecret: discordClientSecret,
-    });
-  }
-
-  if (instagramOauthEnabled && instagramClientId && instagramClientSecret) {
-    configured.push({
-      name: "instagram",
-      clientId: instagramClientId,
-      clientSecret: instagramClientSecret,
     });
   }
 
@@ -586,13 +573,12 @@ async function main() {
         startHour: 0,
         endHour: 8,
         title: "Sleeping and dreaming about being online",
-  
       },
       {
         startHour: 8,
         endHour: 9,
         title: "Infinite baths // Washing over me at last",
-  
+
         notes:
           "https://open.spotify.com/track/3lGs8BwNj35qaBx3uSOQdR?si=bedd4b0ad0cf4c12",
       },
@@ -600,7 +586,6 @@ async function main() {
         startHour: 9,
         endHour: 12,
         title: "Morning routine and online presence calibration",
-  
       },
       {
         startHour: 12,
@@ -611,7 +596,7 @@ async function main() {
         startHour: 13,
         endHour: 18,
         title: "Afternoon grind and PR review",
-  
+
         notes:
           "This code is not functional enough. Requesting changes with no suggestions and a vague 'make it more online' comment.",
       },
@@ -619,14 +604,13 @@ async function main() {
         startHour: 18,
         endHour: 21,
         title: "Beer o'clock with friends",
-  
+
         notes: '"Manda vir aí umas asinhas"',
       },
       {
         startHour: 21,
         endHour: 23,
         title: "Tucking in",
-  
       },
       {
         startHour: 23,
@@ -639,14 +623,12 @@ async function main() {
         startHour: 0,
         endHour: 8,
         title: "Dreaming with Scala CLI",
-  
       },
       {
         startHour: 8,
         endHour: 13,
         title: "The Great Refactor",
         notes: "Deleting 500 lines of code to feel something.",
-  
       },
       {
         startHour: 13,
@@ -654,7 +636,6 @@ async function main() {
         title: "Architecture astronautics",
         notes:
           "Drawing boxes on a virtual whiteboard until the logic starts making sense.",
-  
       },
       {
         startHour: 18,
@@ -681,13 +662,11 @@ async function main() {
         startHour: 0,
         endHour: 8,
         title: "Dreaming about check mating Magnus Carlsen in a chess game",
-  
       },
       {
         startHour: 8,
         endHour: 9,
         title: "Breakfast and news scrolling",
-  
       },
       {
         startHour: 9,
@@ -711,13 +690,11 @@ async function main() {
         startHour: 18,
         endHour: 23,
         title: "Evening of self-care and hobbies",
-  
       },
       {
         startHour: 23,
         endHour: 24,
         title: "Writing poetry and then sleeping",
-  
       },
     ],
     thursday: [
@@ -726,20 +703,17 @@ async function main() {
         endHour: 8,
         title:
           "Enjoing the sweetness of the bedsheets and the warmth of the pillow",
-  
       },
       {
         startHour: 8,
         endHour: 9,
         title: 'Enjoing "Metro do Porto"',
-  
       },
       {
         startHour: 9,
         endHour: 13,
         title: "Meetings and tasks at work",
         notes: "Teamwork, collaboration, and a lot of Slack messages.",
-  
       },
       {
         startHour: 13,
@@ -782,32 +756,27 @@ async function main() {
         startHour: 0,
         endHour: 8,
         title: "Sleeping and dreaming about the perfect codebase",
-  
       },
       {
         startHour: 8,
         endHour: 9,
         title:
           "Enjoying the smell of coffee and the sound of seagulls waking up",
-  
       },
       {
         startHour: 9,
         endHour: 12,
         title: "Friday morning flow",
-  
       },
       {
         startHour: 12,
         endHour: 13,
         title: "Weekly team lunch",
-  
       },
       {
         startHour: 13,
         endHour: 17,
         title: "Last push before the weekend and code cleanup",
-  
       },
       {
         startHour: 17,
@@ -832,7 +801,6 @@ async function main() {
         startHour: 10,
         endHour: 12,
         title: "Gym session and swetting out the stress",
-  
       },
       {
         startHour: 12,
@@ -852,7 +820,6 @@ async function main() {
         startHour: 18,
         endHour: 22,
         title: "Hanging out with friends and family",
-  
       },
       {
         startHour: 22,
@@ -865,7 +832,6 @@ async function main() {
         startHour: 0,
         endHour: 10,
         title: "Sleeping in and dreaming about the perfect chess engine",
-  
       },
       {
         startHour: 10,
@@ -877,13 +843,11 @@ async function main() {
         endHour: 18,
         title: "Pre-Monday triage",
         notes: "Washing dishes, doing laundry, and tiding up ideas.",
-  
       },
       {
         startHour: 18,
         endHour: 23,
         title: "Relaxing and enjoying the Sunday vibes",
-  
       },
       {
         startHour: 23,
