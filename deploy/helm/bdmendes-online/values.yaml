@@ -1,0 +1,76 @@
+image:
+  # Build and push yourself, e.g.:
+  #   docker buildx build --platform linux/amd64,linux/arm64 \
+  #     --build-arg NAME="Bruno" -t ghcr.io/<you>/bdmendes-online:1 --push .
+  repository: ghcr.io/CHANGE-ME/bdmendes-online
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# PocketBase uses SQLite: 1 (running) or 0 (stopped, e.g. while restoring).
+# Never more than 1.
+replicas: 1
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
+
+service:
+  # LoadBalancer gives the app an IP on your LAN (MetalLB, kube-vip, k3s
+  # ServiceLB) for direct access from the LAN/VPN: http://<ip>:8090
+  type: ClusterIP
+  port: 8090
+  annotations: {}
+  # e.g. metallb.io/loadBalancerIPs: 192.168.1.241
+  loadBalancerClass: ""
+
+persistence:
+  # One PVC holding pb_data and pb_hooks (as subPaths). Migrations ship in the image.
+  existingClaim: ""
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 2Gi
+  # Keep the PVC when the release is uninstalled.
+  keep: true
+
+# Non-secret env for the app container.
+env:
+  PB_APP_NAME: "BD Mendes Online"
+  PB_APP_URL: "https://bdmendes.online"
+  PB_SKIP_BOOTSTRAP: "false"
+  PB_SMTP_ENABLED: "false"
+  PB_SMTP_PORT: "587"
+  PB_SMTP_AUTH_METHOD: "PLAIN"
+  PB_SMTP_TLS: "false"
+  PB_SENDER_NAME: "Parody homepage"
+  PB_SENDER_ADDRESS: "no-reply@parody.local"
+  PB_GOOGLE_OAUTH_ENABLED: "false"
+  PB_GITHUB_OAUTH_ENABLED: "false"
+  PB_DISCORD_OAUTH_ENABLED: "false"
+
+# Secret env (PB_SUPERUSER_PASSWORD, PB_*_CLIENT_SECRET, PB_SMTP_PASSWORD, ...).
+# Note: these are only read on the very first start (empty volume). With
+# restored data, the settings stored in data.db win; change them in /_/.
+secret:
+  # Use a Secret you created yourself (recommended), e.g. from your old .env:
+  #   kubectl create secret generic bdmendes-env --from-env-file=backup-bdonline/.env
+  existingSecret: ""
+  # Or let the chart create one from these values (avoid committing them).
+  values: {}
+
+# Public route: Traefik's `tunnel` entrypoint.
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: tunnel
+  hosts:
+    - host: bdmendes.online
+      paths: ["/"]
+  tls: []

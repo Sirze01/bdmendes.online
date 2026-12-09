@@ -5,7 +5,8 @@ PB_VERSION="${PB_VERSION:-0.37.1}"
 PB_DIR="${PB_DIR:-.pocketbase}"
 PB_DATA_DIR="${PB_DATA_DIR:-$PB_DIR/pb_data}"
 PB_HOOKS_DIR="${PB_HOOKS_DIR:-$PB_DIR/pb_hooks}"
-PB_MIGRATIONS_DIR="${PB_MIGRATIONS_DIR:-$PB_DIR/pb_migrations}"
+# Migrations are source code: they live in the repo and ship with the image.
+PB_MIGRATIONS_DIR="${PB_MIGRATIONS_DIR:-pb_migrations}"
 PB_BIN="$PB_DIR/pocketbase"
 PB_PORT="${PB_PORT:-8090}"
 
@@ -87,12 +88,11 @@ case "$command" in
   start)
     ensure_binary
     echo "Starting PocketBase on http://127.0.0.1:${PB_PORT}"
-    exec "$PB_BIN" serve --http="127.0.0.1:${PB_PORT}" --dir="$PB_DATA_DIR" --hooksDir="$PB_HOOKS_DIR"
+    exec "$PB_BIN" serve --http="127.0.0.1:${PB_PORT}" --dir="$PB_DATA_DIR" --hooksDir="$PB_HOOKS_DIR" --migrationsDir="$PB_MIGRATIONS_DIR"
     ;;
   reset)
     echo "Resetting local PocketBase data at $PB_DATA_DIR"
     rm -rf "$PB_DATA_DIR"
-    rm -rf "$PB_MIGRATIONS_DIR"
     mkdir -p "$PB_DATA_DIR"
     ;;
   superuser)

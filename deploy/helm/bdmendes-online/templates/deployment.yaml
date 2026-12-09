@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "bd.fullname" . }}
+  labels: {{- include "bd.labels" . | nindent 4 }}
+spec:
+  {{- if gt (int .Values.replicas) 1 }}{{ fail "replicas must be 0 or 1 (SQLite)" }}{{ end }}
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate  # SQLite + RWO volume: never run two pods at once
+  selector:
+    matchLabels: {{- include "bd.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "bd.selector" . | nindent 8 }}
+      annotations:
+        checksum/env: {{ toJson .Values.env | sha256sum | trunc 16 }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8090
+          env:
+            {{- range $k, $v := .Values.env }}
+            - name: {{ $k }}
+              value: {{ $v | toString | quote }}
+            {{- end }}
+          {{- if or .Values.secret.existingSecret .Values.secret.values }}
+          envFrom:
+            - secretRef:
+                name: {{ include "bd.envSecret" . }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/pocketbase/pb_data
+              subPath: pb_data
+            - name: data
+              mountPath: /app/pocketbase/pb_hooks
+              subPath: pb_hooks
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "bd.claim" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

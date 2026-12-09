@@ -1,0 +1,9 @@
+App service: http://{{ include "bd.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+{{- if eq .Values.service.type "LoadBalancer" }}
+LAN address: kubectl -n {{ .Release.Namespace }} get svc {{ include "bd.fullname" . }} (EXTERNAL-IP, port {{ .Values.service.port }})
+{{- end }}
+{{- if .Values.ingress.enabled }}
+Ingress: {{ range .Values.ingress.hosts }}{{ .host }} {{ end }}(class {{ .Values.ingress.className }})
+{{- end }}
+
+Restore a backup into the PVC: deploy/k8s-restore.sh (see deploy/README.md).
