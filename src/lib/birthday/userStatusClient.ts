@@ -1,14 +1,6 @@
-import PocketBase from "pocketbase";
+import type PocketBase from "pocketbase";
 import { getAuthEmail, getAuthLabel, isAuthenticated } from "./authState";
-
-function getPocketBase(): PocketBase {
-  const url =
-    import.meta.env.PUBLIC_POCKETBASE_URL ||
-    (typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:8090");
-  return new PocketBase(url);
-}
+import { getPocketBase } from "./util";
 
 function syncSidebarAdminItem(canViewAdmin: boolean) {
   const menu = document.querySelector<HTMLElement>(
@@ -40,7 +32,7 @@ function syncSidebarAdminItem(canViewAdmin: boolean) {
   menu.appendChild(item);
 }
 
-function canAccessAdmin(pb: PocketBase): boolean {
+export function canAccessAdmin(pb: PocketBase): boolean {
   if (!pb.authStore.isValid || !pb.authStore.record) return false;
 
   const record = pb.authStore.record as Record<string, unknown>;

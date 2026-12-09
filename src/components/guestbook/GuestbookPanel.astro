@@ -1,121 +1,61 @@
 ---
-import { Icon } from "astro-icon/components";
+import OAuthButtons from "@components/common/OAuthButtons.astro";
 ---
 
-<section data-guestbook class="space-y-3">
-  <form
-    data-role="guestbook-form"
-    class="card bg-base-200 border border-base-300"
-  >
-    <div class="card-body p-4 md:p-5 gap-4 md:gap-5">
-      <div
-        class="grid gap-4 md:gap-5 items-stretch md:grid-cols-[minmax(0,1fr)_14rem]"
-      >
-        <div class="flex h-full flex-col gap-3 md:gap-4">
-          <div class="space-y-2">
-            <label
-              for="guestbook-author"
-              class="text-sm font-medium text-base-content/80"
-            >
-              Your name
-            </label>
-            <input
-              id="guestbook-author"
-              type="text"
-              name="authorName"
-              maxlength="80"
-              class="input input-bordered w-full"
-              placeholder="Your name"
-              required
-            />
-          </div>
+<section data-guestbook class="space-y-8">
+  <div data-role="signed-out" class="party-spotlight p-4 sm:p-5 space-y-3 hidden">
+    <h2 class="text-xl font-bold">Sign in to write a message</h2>
+    <p class="text-sm text-base-content/70">
+      We only use your account to keep spam away. Your email is never shown.
+    </p>
+    <OAuthButtons />
+    <p class="text-xs text-base-content/60">
+      Have a password? <a class="link" href="/auth?redirect=/guestbook">Sign in here</a>.
+    </p>
+  </div>
 
-          <div class="flex flex-1 flex-col gap-2">
-            <label
-              for="guestbook-message"
-              class="text-sm font-medium text-base-content/80"
-            >
-              Your message
-            </label>
-            <textarea
-              id="guestbook-message"
-              name="text"
-              maxlength="500"
-              class="textarea textarea-bordered min-h-28 h-full w-full"
-              placeholder="Write a birthday message"
-              required></textarea>
-          </div>
-        </div>
-
-        <div data-role="composer-side" class="flex h-full flex-col gap-3">
-          <div
-            data-role="oauth-panel"
-            class="flex-1 rounded-lg border border-base-300 bg-base-100 p-3 space-y-2"
-          >
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
-            >
-              Login with OAuth
-            </p>
-            <div
-              class="grid grid-cols-4 md:grid-cols-2 gap-2"
-              data-role="oauth-buttons"
-            >
-              <button
-                data-role="oauth-github"
-                class="btn btn-outline btn-square w-full h-10"
-                type="button"
-                title="Login with GitHub"
-                aria-label="Login with GitHub"
-              >
-                <Icon name="mdi:github" size="18" />
-              </button>
-              <button
-                data-role="oauth-google"
-                class="btn btn-outline btn-square w-full h-10"
-                type="button"
-                title="Login with Google"
-                aria-label="Login with Google"
-              >
-                <Icon name="mdi:google" size="18" />
-              </button>
-              <button
-                data-role="oauth-discord"
-                class="btn btn-outline btn-square w-full h-10"
-                type="button"
-                title="Login with Discord"
-                aria-label="Login with Discord"
-              >
-                <Icon name="mdi:discord" size="18" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            data-role="submit-panel"
-            class="rounded-lg border border-base-300 bg-base-100 p-3"
-          >
-            <button
-              data-role="submit-message"
-              class="btn btn-primary w-full"
-              type="submit"
-            >
-              Submit message
-            </button>
-            <p
-              data-role="composer-auth-hint"
-              class="mt-2 text-xs leading-relaxed text-base-content/70"
-            >
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <p data-role="feedback" class="text-sm text-base-content/70"></p>
+  <form data-role="guestbook-form" class="party-spotlight p-4 sm:p-5 space-y-3 hidden">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl font-bold">Write a message</h2>
+      <span class="text-xs text-base-content/60" data-role="signed-in-as"></span>
+    </div>
+    <label class="block space-y-1">
+      <span class="text-sm font-medium text-base-content/80">Your name</span>
+      <input
+        type="text"
+        name="authorName"
+        maxlength="80"
+        class="input w-full"
+        placeholder="How should he know it's you?"
+        required
+      />
+    </label>
+    <label class="block space-y-1">
+      <span class="flex justify-between text-sm font-medium text-base-content/80">
+        Your message
+        <span class="font-normal text-base-content/60" data-role="counter">0 / 500</span>
+      </span>
+      <textarea
+        name="text"
+        maxlength="500"
+        rows="4"
+        class="textarea w-full"
+        placeholder="Happy birthday! 🎉"
+        required></textarea>
+    </label>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p data-role="feedback" class="text-sm text-base-content/70" aria-live="polite"></p>
+      <button data-role="submit-message" class="btn btn-primary ml-auto" type="submit">
+        Send message
+      </button>
     </div>
   </form>
 
-  <div data-role="message-list" class="space-y-3"></div>
+  <div>
+    <div data-role="message-list">
+      <p class="text-base-content/60 px-4">Loading messages…</p>
+    </div>
+  </div>
 </section>
 
 <script>

@@ -108,6 +108,13 @@
     filter: blur(0.4px);
     opacity: 0.4;
     z-index: 1;
+    display: none;
+  }
+
+  @media (min-width: 1100px) {
+    .festive-orb {
+      display: block;
+    }
   }
 
   .festive-orb-a {
@@ -134,24 +141,59 @@
     right: 2.2rem;
   }
 
-  .festive-hero {
-    border: 1px dashed color-mix(in oklab, var(--color-warning) 40%, transparent);
-    background: color-mix(in oklab, var(--color-base-200) 84%, transparent);
-    border-radius: 1rem;
-    padding: 1rem;
-    box-shadow: 0 8px 28px color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  /* A string of party flags, used above page intros. */
+  .bunting {
+    display: flex;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+    position: relative;
+    padding-top: 0.15rem;
+  }
+
+  .bunting::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: color-mix(in oklab, var(--color-base-content) 25%, transparent);
+  }
+
+  .bunting > span {
+    width: 0;
+    height: 0;
+    border-left: 0.5rem solid transparent;
+    border-right: 0.5rem solid transparent;
+    border-top: 0.85rem solid var(--flag, var(--color-warning));
+    transform-origin: top center;
+    animation: party-wobble 3.2s ease-in-out infinite;
+  }
+
+  .bunting > span:nth-child(4n + 1) {
+    --flag: var(--color-warning);
+  }
+  .bunting > span:nth-child(4n + 2) {
+    --flag: var(--color-secondary);
+    animation-delay: 0.4s;
+  }
+  .bunting > span:nth-child(4n + 3) {
+    --flag: var(--color-accent);
+    animation-delay: 0.8s;
+  }
+  .bunting > span:nth-child(4n + 4) {
+    --flag: var(--color-error);
+    animation-delay: 1.2s;
   }
 
   .festive-kicker {
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    color: color-mix(in oklab, var(--color-base-content) 64%, transparent);
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    padding-block: 0.25rem;
   }
 
   .festive-title {
-    line-height: 1.08;
+    line-height: 1.1;
     text-wrap: balance;
+    word-break: normal;
   }
 
   .party-row {
@@ -177,28 +219,10 @@
     background: color-mix(in oklab, var(--color-secondary) 70%, var(--color-base-100));
   }
 
-  .section-party {
-    position: relative;
-    border-left: 3px solid color-mix(in oklab, var(--color-warning) 50%, transparent);
-    padding-left: 0.8rem;
-    margin-bottom: 1.1rem;
-  }
-
-  .section-party::after {
-    content: "";
-    position: absolute;
-    left: -0.42rem;
-    top: 0.55rem;
-    width: 0.64rem;
-    height: 0.64rem;
-    border-radius: 9999px;
-    background: color-mix(in oklab, var(--color-warning) 72%, var(--color-base-100));
-  }
-
   .section-party-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
   }
 
   .party-hat {
@@ -208,6 +232,26 @@
     border-right: 0.38rem solid transparent;
     border-bottom: 0.75rem solid color-mix(in oklab, var(--color-warning) 80%, var(--color-base-100));
     transform-origin: bottom center;
+  }
+
+  /* The highlighted "right now" panel: the one boxed element on the page. */
+  .party-spotlight {
+    border: 1px dashed color-mix(in oklab, var(--color-warning) 45%, transparent);
+    background: color-mix(in oklab, var(--color-base-200) 80%, transparent);
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 32px color-mix(in oklab, var(--color-warning) 8%, transparent);
+  }
+
+  /* bdmendes.com list rows: flat, divided, lifting on hover. */
+  .entry-row {
+    border-radius: 0.25rem;
+    transition: box-shadow 150ms ease;
+  }
+
+  .entry-row:hover,
+  .entry-row:focus-visible {
+    box-shadow: var(--shadow-2xl, 0 25px 50px -12px rgb(0 0 0 / 0.5));
+    outline: none;
   }
 
   .party-avatar-wrap {
@@ -249,7 +293,8 @@
   .party-float,
   .party-wobble,
   .party-delay-1,
-  .party-delay-2 {
+  .party-delay-2,
+  .bunting > span {
     animation: none !important;
   }
 }

@@ -1,248 +1,138 @@
-import { listApprovedMessages, submitMessage } from "./store";
-import PocketBase from "pocketbase";
-import { getAuthLabel, isAuthenticated } from "./authState";
+import { submitMessage } from "./store";
+import { getAuthEmail, getAuthLabel, isAuthenticated } from "./authState";
+import { mountOAuthButtons } from "./authClient";
+import type { GuestbookMessage } from "./types";
+import { escapeHtml, getPocketBase } from "./util";
 
-function getPocketBase(): PocketBase {
-  const url =
-    import.meta.env.PUBLIC_POCKETBASE_URL ||
-    (typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:8090");
-  return new PocketBase(url);
+/** Approved messages, plus the signed-in visitor's own pending ones. */
+async function listVisibleMessages(): Promise<GuestbookMessage[]> {
+  const pb = getPocketBase();
+  const email = isAuthenticated(pb) ? getAuthEmail(pb) : null;
+  return pb.collection("guestbook_messages").getFullList<GuestbookMessage>({
+    filter: email
+      ? pb.filter("status = 'approved' || (status = 'pending' && authorEmail = {:email})", {
+          email,
+        })
+      : "status = 'approved'",
+    sort: "-createdAt",
+  });
+}
+
+function renderMessage(message: GuestbookMessage): string {
+  const date = new Date(message.createdAt).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const pending =
+    message.status === "pending"
+      ? "<span class='badge badge-warning badge-outline'>Waiting for approval · only you can see it</span>"
+      : "";
+  return `
+    <article class='flex flex-col'>
+      <div class='entry-row px-4 py-4 space-y-1'>
+        <div class='flex flex-wrap items-baseline justify-between gap-2'>
+          <h3 class='text-xl font-bold'>${escapeHtml(message.authorName)}</h3>
+          <span class='badge badge-dash'>${escapeHtml(date)}</span>
+        </div>
+        <p class='leading-relaxed whitespace-pre-line'>${escapeHtml(message.text)}</p>
+        ${pending ? `<div class='flex justify-end pt-1'>${pending}</div>` : ""}
+      </div>
+      <div class='divider my-0'></div>
+    </article>`;
 }
 
 export async function mountGuestbook(root: Element | null): Promise<void> {
   if (!(root instanceof HTMLElement)) return;
 
   const list = root.querySelector<HTMLElement>("[data-role='message-list']");
-  const form = root.querySelector<HTMLFormElement>(
-    "[data-role='guestbook-form']",
-  );
+  const form = root.querySelector<HTMLFormElement>("[data-role='guestbook-form']");
+  const signedOut = root.querySelector<HTMLElement>("[data-role='signed-out']");
   const feedback = root.querySelector<HTMLElement>("[data-role='feedback']");
-  const oauthGithubButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-github']",
-  );
-  const oauthGoogleButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-google']",
-  );
-  const oauthDiscordButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-discord']",
-  );
-  const submitButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='submit-message']",
-  );
-  const composerAuthHint = root.querySelector<HTMLElement>(
-    "[data-role='composer-auth-hint']",
-  );
-  const oauthPanel = root.querySelector<HTMLElement>(
-    "[data-role='oauth-panel']",
-  );
-  const composerSide = root.querySelector<HTMLElement>(
-    "[data-role='composer-side']",
-  );
-  const authorNameInput = form?.querySelector<HTMLInputElement>(
-    "[name='authorName']",
-  );
-  const initialMessages = root.dataset.initialMessages;
-
+  const signedInAs = root.querySelector<HTMLElement>("[data-role='signed-in-as']");
+  const counter = root.querySelector<HTMLElement>("[data-role='counter']");
+  const submitButton = root.querySelector<HTMLButtonElement>("[data-role='submit-message']");
+  const nameInput = form?.querySelector<HTMLInputElement>("[name='authorName']");
+  const textInput = form?.querySelector<HTMLTextAreaElement>("[name='text']");
   if (
     !list ||
     !form ||
+    !signedOut ||
     !feedback ||
-    !oauthGithubButton ||
-    !oauthGoogleButton ||
-    !oauthDiscordButton ||
-    !oauthPanel ||
-    !composerSide ||
+    !signedInAs ||
+    !counter ||
     !submitButton ||
-    !composerAuthHint ||
-    !authorNameInput
+    !nameInput ||
+    !textInput
   ) {
     return;
   }
 
   const pb = getPocketBase();
 
-  const providers = [oauthGithubButton, oauthGoogleButton, oauthDiscordButton];
-
-  const fillAuthorNameFromAuth = () => {
-    if (!isAuthenticated(pb)) return;
-    if (authorNameInput.value.trim().length > 0) return;
-
-    const record =
-      ((
-        pb.authStore as unknown as {
-          model?: Record<string, unknown>;
-          record?: Record<string, unknown>;
-        }
-      ).model ??
-        (
-          pb.authStore as unknown as {
-            model?: Record<string, unknown>;
-            record?: Record<string, unknown>;
-          }
-        ).record) ||
-      {};
-    const displayName =
-      (typeof record.displayName === "string" && record.displayName.trim()) ||
-      (typeof record.name === "string" && record.name.trim()) ||
-      (typeof record.username === "string" && record.username.trim()) ||
-      (typeof record.email === "string" && record.email.trim()) ||
-      "";
-
-    if (displayName) {
-      authorNameInput.value = displayName;
-    }
-  };
-
-  const authenticateWithProvider = async (
-    provider: "github" | "google" | "discord",
-  ) => {
-    feedback.textContent = "Opening OAuth login...";
-    providers.forEach((button) => {
-      button.disabled = true;
-    });
-
-    try {
-      await pb.collection("users").authWithOAuth2({ provider });
-      updateComposerState();
-      fillAuthorNameFromAuth();
-      feedback.textContent =
-        "Login successful. You can now submit your message.";
-    } catch (error) {
-      feedback.textContent = `OAuth login failed: ${(error as Error).message}`;
-    } finally {
-      providers.forEach((button) => {
-        button.disabled = false;
-      });
-    }
-  };
-
-  const updateComposerState = () => {
-    const isLoggedIn = isAuthenticated(pb);
-    const authLabel = getAuthLabel(pb);
-    submitButton.disabled = !isLoggedIn;
-    submitButton.textContent = isLoggedIn ? "Submit message" : "Login required";
-    oauthPanel.classList.toggle("hidden", isLoggedIn);
-    composerSide.classList.toggle("md:justify-center", isLoggedIn);
-    composerSide.classList.toggle("md:justify-start", !isLoggedIn);
-
-    providers.forEach((button) => {
-      button.classList.toggle("btn-outline", !isLoggedIn);
-      button.classList.toggle("btn-ghost", isLoggedIn);
-      button.title = isLoggedIn ? "Authenticated" : button.title;
-    });
-
-    if (!isLoggedIn) {
-      composerAuthHint.textContent = "Please login to submit a message.";
-    } else {
-      composerAuthHint.textContent = authLabel
-        ? `Signed in as ${authLabel}.`
-        : "";
-    }
-  };
-
-  const renderMessages = (
-    messages: Awaited<ReturnType<typeof listApprovedMessages>>,
-  ) => {
-    if (messages.length === 0) {
-      list.innerHTML =
-        "<p class='text-sm text-base-content/70'>No approved messages yet.</p>";
-      return;
-    }
-
-    list.innerHTML = messages
-      .map(
-        (message) => `
-          <article class='card bg-base-200 border border-base-300'>
-            <div class='card-body p-4 gap-2'>
-              <div class='flex justify-between gap-2 items-center'>
-                <h3 class='font-semibold'>${message.authorName}</h3>
-                <div class='text-xs text-base-content/60'>${new Date(message.createdAt).toLocaleString()}</div>
-              </div>
-              <p class='text-sm leading-relaxed'>${message.text}</p>
-            </div>
-          </article>
-        `,
-      )
-      .join("");
-  };
-
   const renderList = async () => {
     try {
-      if (initialMessages) {
-        renderMessages(
-          JSON.parse(initialMessages) as Awaited<
-            ReturnType<typeof listApprovedMessages>
-          >,
-        );
-      }
-
-      const messages = await listApprovedMessages();
-      renderMessages(messages);
+      const messages = await listVisibleMessages();
+      list.innerHTML = messages.length
+        ? messages.map(renderMessage).join("")
+        : "<p class='text-base-content/70 px-4'>No messages yet. Be the first!</p>";
     } catch (error) {
-      if (!initialMessages) {
-        list.innerHTML =
-          "<p class='text-sm text-error'>Unable to load guestbook messages from PocketBase.</p>";
-      }
-      feedback.textContent = `Failed to load messages: ${(error as Error).message}`;
+      list.innerHTML = `<p class='text-error px-4'>Could not load messages: ${escapeHtml((error as Error).message)}</p>`;
     }
   };
+
+  const syncAuth = () => {
+    const loggedIn = isAuthenticated(pb);
+    signedOut.classList.toggle("hidden", loggedIn);
+    form.classList.toggle("hidden", !loggedIn);
+    signedInAs.textContent = loggedIn ? `Signed in as ${getAuthLabel(pb)}` : "";
+    if (loggedIn && !nameInput.value.trim()) {
+      // never prefill an email address: the name is shown publicly
+      const record = (pb.authStore.record ?? {}) as Record<string, unknown>;
+      const name =
+        (typeof record.displayName === "string" && record.displayName.trim()) ||
+        (typeof record.name === "string" && record.name.trim()) ||
+        "";
+      if (name && !name.includes("@")) nameInput.value = name;
+    }
+  };
+
+  const updateCounter = () => {
+    counter.textContent = `${textInput.value.length} / 500`;
+  };
+  textInput.addEventListener("input", updateCounter);
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    if (!pb.authStore.isValid) {
-      composerAuthHint.textContent = "Please login to submit a message.";
-      return;
-    }
-
-    const formData = new FormData(form);
-    const authorName = String(formData.get("authorName") ?? "").trim();
-    const text = String(formData.get("text") ?? "").trim();
-
+    const authorName = nameInput.value.trim();
+    const text = textInput.value.trim();
     if (!authorName || !text) {
-      feedback.textContent = "Please provide your name and a message.";
+      feedback.textContent = "Please write your name and a message.";
       return;
     }
-
-    if (text.length > 500) {
-      feedback.textContent = "Please keep your message under 500 characters.";
-      return;
-    }
-
+    submitButton.disabled = true;
     try {
-      await submitMessage({ authorName, text }, "pending");
-      feedback.textContent = "Message submitted. It will appear once approved.";
-      form.reset();
+      await submitMessage({ authorName, text });
+      textInput.value = "";
+      updateCounter();
+      feedback.textContent = "Thanks! Your message will appear once it's approved. 🎉";
       await renderList();
     } catch (error) {
-      feedback.textContent = `Could not submit message: ${(error as Error).message}`;
+      feedback.textContent = `Could not send your message: ${(error as Error).message}`;
+    } finally {
+      submitButton.disabled = false;
     }
   });
 
-  oauthGithubButton.addEventListener("click", () => {
-    if (pb.authStore.isValid) return;
-    void authenticateWithProvider("github");
-  });
-
-  oauthGoogleButton.addEventListener("click", () => {
-    if (pb.authStore.isValid) return;
-    void authenticateWithProvider("google");
-  });
-
-  oauthDiscordButton.addEventListener("click", () => {
-    if (isAuthenticated(pb)) return;
-    void authenticateWithProvider("discord");
+  mountOAuthButtons(signedOut, (message) => {
+    feedback.textContent = message;
   });
 
   pb.authStore.onChange(() => {
-    updateComposerState();
-    fillAuthorNameFromAuth();
+    syncAuth();
+    void renderList();
   });
 
-  updateComposerState();
-  fillAuthorNameFromAuth();
-
+  syncAuth();
   await renderList();
 }

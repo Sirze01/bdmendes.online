@@ -1,17 +1,15 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import AuthPanel from "@components/admin/AuthPanel.astro";
+import PageIntro from "@components/common/PageIntro.astro";
 ---
 
-<BaseLayout title="Auth" sideBarActiveItemID="auth" currentPage={1}>
-  <div class="mb-8">
-    <div class="font-normal text-xl py-1">Identity</div>
-    <div class="text-4xl font-bold">Account Access</div>
-    <p class="text-base-content/80 mt-2 max-w-3xl">
-      Sign in with email/password or OAuth to be recognized as a trusted poster
-      or admin.
+<BaseLayout title="Sign in" sideBarActiveItemID="auth" currentPage={1}>
+  <PageIntro kicker="Join the party 🎈" title="Sign in">
+    <p class="py-3 text-base-content/80 max-w-3xl">
+      Sign in to leave a message in the guestbook.
     </p>
-  </div>
+  </PageIntro>
 
   <AuthPanel />
 </BaseLayout>

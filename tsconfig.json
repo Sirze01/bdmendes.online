@@ -1,6 +1,6 @@
 {
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "public", "pb_migrations", "pb_hooks"],
+  "exclude": ["dist", "public", "pb_migrations", "pb_hooks", "backup-*"],
   "extends": "astro/tsconfigs/base",
   "compilerOptions": {
     "strictNullChecks": true,

@@ -1,13 +1,13 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
+import PageIntro from "@components/common/PageIntro.astro";
 ---
 
 <BaseLayout title="422: Unprocessable Access" currentPage={1}>
-  <div class="text-center">
-    <h1 class="text-6xl font-bold mb-4 mt-6">422</h1>
-    <h2 class="text-3xl font-bold mb-3">You do not have access</h2>
-    <p class="text-base-content/80 max-w-2xl mx-auto">
-      Your account does not have permission to access the admin area.
+  <PageIntro kicker="422 🎟️" title="Guests only, past this door">
+    <p class="py-3 text-base-content/80 max-w-3xl">
+      Your account can't open the admin area. You can still
+      <a class="link" href="/guestbook">sign the guestbook</a>.
     </p>
-  </div>
+  </PageIntro>
 </BaseLayout>

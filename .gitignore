@@ -10,3 +10,4 @@ pb_data/
 .env
 .env.local
 .env.docker
+backup-*/

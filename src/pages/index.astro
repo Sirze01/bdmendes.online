@@ -2,30 +2,20 @@
 import BaseLayout from "@layouts/BaseLayout.astro";
 import Tracker from "@components/tracker/Tracker.astro";
 import DictionaryEntry from "@components/common/DictionaryEntry.astro";
-const name = process.env.NAME || "the birthday person";
+import PageIntro from "@components/common/PageIntro.astro";
+import { BIRTHDAY_NAME } from "@lib/site";
 ---
 
 <BaseLayout title="Home" sideBarActiveItemID="home" currentPage={1}>
-  <div class="mb-8 festive-hero">
-    <div class="festive-kicker">{name} Tracker</div>
-    <div class="text-4xl font-bold festive-title">
-      Welcome to bdmendes.online!
-    </div>
-    <p class="px-0 py-3 text-base-content/80 max-w-3xl">
-      This is a paradoxical tracker for the life of {name}, developed to
-      celebrate the 25<sup>th</sup> birthday of our amazing and super <i
+  <PageIntro kicker="Hey there 🎉" title="Welcome to bdmendes.online!">
+    <p class="py-3 text-base-content/80 max-w-3xl">
+      This is a paradoxical tracker for the life of {BIRTHDAY_NAME}, developed
+      to celebrate the 25<sup>th</sup> birthday of our amazing and super <i
         >online</i
       > friend.
     </p>
-
-    <div class="party-row" aria-hidden="true">
-      <span class="party-ball party-bounce"></span>
-      <span class="party-ball party-ball-alt party-float party-delay-1"></span>
-      <span class="party-ball party-ball-cool party-bounce party-delay-2"
-      ></span>
-    </div>
     <DictionaryEntry term="Being Online" wordClass="noun phrase">
-      In Bruno's own definiton, someone online is full of surprises, reglularly
+      In Bruno's own definition, someone online is full of surprises, regularly
       exceeding expectations in the most opportune moments. Someone who is
       online is always there for you, and can be counted on to bring joy and
       excitement, no matter if you're starting an adventure, or at the end of a
@@ -33,6 +23,6 @@ const name = process.env.NAME || "the birthday person";
       life. A way of consistently being creative, supportive, and fun to be
       around. To be online is to be a true friend.
     </DictionaryEntry>
-  </div>
+  </PageIntro>
   <Tracker />
 </BaseLayout>

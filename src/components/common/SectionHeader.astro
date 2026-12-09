@@ -2,15 +2,19 @@
 export interface Props {
   title: string;
   subtitle?: string;
+  id?: string;
 }
 
-const { title, subtitle } = Astro.props;
+const { title, subtitle, id } = Astro.props;
 ---
 
-<div class="section-party">
-  <h2 class="text-2xl font-bold section-party-title">
-    <span aria-hidden="true" class="party-hat party-wobble"></span>
-    <span>{title}</span>
-  </h2>
-  {subtitle && <p class="text-sm text-base-content/70 mt-1">{subtitle}</p>}
+<div class="mb-4" id={id}>
+  <div class="flex items-center justify-between gap-3 flex-wrap">
+    <h2 class="text-2xl sm:text-3xl font-bold section-party-title">
+      <span aria-hidden="true" class="party-hat party-wobble"></span>
+      <span>{title}</span>
+    </h2>
+    <slot />
+  </div>
+  {subtitle && <p class="text-base-content/70 mt-1">{subtitle}</p>}
 </div>

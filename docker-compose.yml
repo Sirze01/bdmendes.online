@@ -1,21 +1,23 @@
 services:
   app:
+    image: ${IMAGE:-bdmendes-online:latest}
     build:
       context: .
       dockerfile: Dockerfile
       args:
         NAME: ${NAME:-the birthday person}
-        PUBLIC_POCKETBASE_URL: ${PUBLIC_POCKETBASE_URL:-http://localhost:8090}
+        # Empty = same origin as the page (recommended). Only set this if the
+        # API is served from a different host than the website.
+        PUBLIC_POCKETBASE_URL: ${PUBLIC_POCKETBASE_URL:-}
     ports:
-      - 8090:8090
+      # With the tunnel you can set APP_BIND=127.0.0.1 so the app is not exposed
+      # on the host's network interfaces at all.
+      - ${APP_BIND:-0.0.0.0}:${APP_HOST_PORT:-8090}:8090
     volumes:
       - pocketbase_data:/app/pocketbase/pb_data
       - pocketbase_hooks:/app/pocketbase/pb_hooks
-      - pocketbase_migrations:/app/pocketbase/pb_migrations
     environment:
       # PocketBase Configuration
-      PB_PORT: ${PB_PORT:-8090}
-      PUBLIC_POCKETBASE_URL: ${PUBLIC_POCKETBASE_URL:-http://localhost:8090}
       PB_APP_NAME: ${PB_APP_NAME:-Parody homepage}
       PB_APP_URL: ${PB_APP_URL:-http://localhost:8090}
       PB_SUPERUSER_EMAIL: ${PB_SUPERUSER_EMAIL:-admin@example.com}
@@ -48,25 +50,29 @@ services:
 
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8090/api/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/api/health"]
       interval: 30s
       timeout: 3s
       retries: 3
       start_period: 10s
 
+  # Optional: enable with `docker compose --profile tunnel up -d`
+  # In the Cloudflare dashboard, point the tunnel's public hostname to
+  # http://app:8090 (the compose service name, not localhost).
   cloudflared:
-    image: cloudflare/cloudflared:latest
-    depends_on:
-      - app
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-latest}
     profiles:
       - tunnel
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      app:
+        condition: service_healthy
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     restart: unless-stopped
 
 volumes:
   pocketbase_data:
     driver: local
   pocketbase_hooks:
-    driver: local
-  pocketbase_migrations:
     driver: local

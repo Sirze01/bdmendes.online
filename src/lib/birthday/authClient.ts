@@ -1,145 +1,96 @@
-import PocketBase from "pocketbase";
-import { getAuthEmail, getAuthLabel } from "./authState";
+import { getAuthLabel, isAuthenticated } from "./authState";
+import { listOAuthProviders } from "./store";
+import { getPocketBase } from "./util";
 
-function getPocketBase(): PocketBase {
-  const url =
-    import.meta.env.PUBLIC_POCKETBASE_URL ||
-    (typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:8090");
-  return new PocketBase(url);
+/**
+ * Wires the [data-oauth-provider] buttons inside `root`, showing only the
+ * providers enabled on the server.
+ */
+export function mountOAuthButtons(
+  root: HTMLElement,
+  onStatus: (message: string) => void,
+): void {
+  const pb = getPocketBase();
+  const buttons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-oauth-provider]"),
+  );
+  const none = root.querySelector<HTMLElement>("[data-role='oauth-none']");
+
+  void listOAuthProviders().then((enabled) => {
+    buttons.forEach((button) => {
+      button.classList.toggle(
+        "hidden",
+        !enabled.includes(button.dataset.oauthProvider ?? ""),
+      );
+    });
+    none?.classList.toggle("hidden", enabled.length > 0);
+  });
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      const provider = button.dataset.oauthProvider;
+      if (!provider) return;
+      buttons.forEach((item) => (item.disabled = true));
+      onStatus("Opening sign-in window…");
+      try {
+        await pb.collection("users").authWithOAuth2({ provider });
+        onStatus("");
+      } catch (error) {
+        onStatus(`Sign-in failed: ${(error as Error).message}`);
+      } finally {
+        buttons.forEach((item) => (item.disabled = false));
+      }
+    });
+  });
 }
 
 export function mountAuthPanel(root: Element | null): void {
-  if (!root) return;
+  if (!(root instanceof HTMLElement)) return;
 
   const status = root.querySelector<HTMLElement>("[data-role='auth-status']");
-  const passwordLoginForm = root.querySelector<HTMLFormElement>(
-    "[data-role='password-login-form']",
-  );
-  const passwordEmailInput = root.querySelector<HTMLInputElement>(
-    "[data-role='password-login-email']",
-  );
-  const passwordInput = root.querySelector<HTMLInputElement>(
-    "[data-role='password-login-password']",
-  );
-  const passwordLoginSubmit = root.querySelector<HTMLButtonElement>(
-    "[data-role='password-login-submit']",
-  );
-  const oauthGithubButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-github']",
-  );
-  const oauthGoogleButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-google']",
-  );
-  const oauthDiscordButton = root.querySelector<HTMLButtonElement>(
-    "[data-role='oauth-discord']",
-  );
-
-  if (
-    !status ||
-    !passwordLoginForm ||
-    !passwordEmailInput ||
-    !passwordInput ||
-    !passwordLoginSubmit ||
-    !oauthGithubButton ||
-    !oauthGoogleButton ||
-    !oauthDiscordButton
-  )
-    return;
+  const signedIn = root.querySelector<HTMLElement>("[data-role='signed-in']");
+  const signedOut = root.querySelector<HTMLElement>("[data-role='signed-out']");
+  const signedInLabel = root.querySelector<HTMLElement>("[data-role='signed-in-label']");
+  const logout = root.querySelector<HTMLButtonElement>("[data-role='logout']");
+  const form = root.querySelector<HTMLFormElement>("[data-role='password-login-form']");
+  if (!status || !signedIn || !signedOut || !signedInLabel || !logout || !form) return;
 
   const pb = getPocketBase();
-  const providers = [oauthGithubButton, oauthGoogleButton, oauthDiscordButton];
-
-  const setBusyState = (busy: boolean) => {
-    passwordEmailInput.disabled = busy;
-    passwordInput.disabled = busy;
-    passwordLoginSubmit.disabled = busy;
-    providers.forEach((button) => {
-      button.disabled = busy;
-    });
-  };
   const redirect = new URLSearchParams(window.location.search).get("redirect");
 
-  const redirectIfNeeded = () => {
-    if (!redirect) return;
-    if (!redirect.startsWith("/")) return;
-    window.location.href = redirect;
-  };
-
-  const updateStatus = () => {
-    const label = getAuthLabel(pb);
-    if (label) {
-      const email = getAuthEmail(pb);
-      if (email) {
-        localStorage.setItem("birthday.auth.userIdentity", email);
-      } else {
-        localStorage.setItem("birthday.auth.userIdentity", label);
-      }
-      status.textContent = `Signed in as ${label}`;
-      redirectIfNeeded();
-      return;
-    }
-
-    localStorage.removeItem("birthday.auth.userIdentity");
-    status.textContent = "Not signed in. Choose an OAuth provider to continue.";
-  };
-
-  const authenticateWithProvider = async (
-    provider: "github" | "google" | "discord",
-  ) => {
-    status.textContent = "Opening OAuth login...";
-    setBusyState(true);
-    try {
-      await pb.collection("users").authWithOAuth2({ provider });
-      updateStatus();
-    } catch (error) {
-      status.textContent = `OAuth failed: ${(error as Error).message}`;
-    } finally {
-      setBusyState(false);
+  const update = () => {
+    const loggedIn = isAuthenticated(pb);
+    signedIn.classList.toggle("hidden", !loggedIn);
+    signedOut.classList.toggle("hidden", loggedIn);
+    signedInLabel.textContent = getAuthLabel(pb) ?? "";
+    if (loggedIn && redirect?.startsWith("/") && !redirect.startsWith("//")) {
+      window.location.href = redirect;
     }
   };
 
-  passwordLoginForm.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-
-    const email = passwordEmailInput.value.trim();
-    const password = passwordInput.value;
-
-    if (!email || !password) {
-      status.textContent = "Please enter email and password.";
-      return;
-    }
-
-    status.textContent = "Logging in...";
-    setBusyState(true);
-
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    const submit = form.querySelector<HTMLButtonElement>("button[type='submit']");
+    if (submit) submit.disabled = true;
+    status.textContent = "Signing in…";
     try {
       await pb.collection("users").authWithPassword(email, password);
-      passwordLoginForm.reset();
-      updateStatus();
+      form.reset();
+      status.textContent = "";
     } catch (error) {
-      status.textContent = `Login failed: ${(error as Error).message}`;
+      status.textContent = `Sign-in failed: ${(error as Error).message}`;
     } finally {
-      setBusyState(false);
+      if (submit) submit.disabled = false;
     }
   });
 
-  oauthGithubButton.addEventListener("click", () => {
-    void authenticateWithProvider("github");
+  logout.addEventListener("click", () => pb.authStore.clear());
+  mountOAuthButtons(signedOut, (message) => {
+    status.textContent = message;
   });
-
-  oauthGoogleButton.addEventListener("click", () => {
-    void authenticateWithProvider("google");
-  });
-
-  oauthDiscordButton.addEventListener("click", () => {
-    void authenticateWithProvider("discord");
-  });
-
-  pb.authStore.onChange(() => {
-    updateStatus();
-  });
-
-  updateStatus();
+  pb.authStore.onChange(update);
+  update();
 }

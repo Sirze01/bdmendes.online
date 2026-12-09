@@ -1,0 +1,17 @@
+---
+export interface Props {
+  kicker: string;
+  title: string;
+}
+
+const { kicker, title } = Astro.props;
+---
+
+<header class="mb-10">
+  <div class="bunting" aria-hidden="true">
+    {Array.from({ length: 9 }, () => <span />)}
+  </div>
+  <div class="festive-kicker">{kicker}</div>
+  <h1 class="text-3xl sm:text-4xl font-bold festive-title">{title}</h1>
+  <slot />
+</header>

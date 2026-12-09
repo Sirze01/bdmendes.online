@@ -1,20 +1,11 @@
 import type {
-  ResolvedActivity,
-  TrackerDataset,
   Activity,
+  ResolvedActivity,
   Season,
   SpecialEvent,
+  TrackerDataset,
 } from "./types";
-
-const dayNames = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+import { addDays, DAY_NAMES, minuteOfDay, parseLocal } from "./util";
 
 export function getSeason(date: Date): Season {
   const month = date.getMonth();
@@ -25,76 +16,45 @@ export function getSeason(date: Date): Season {
 }
 
 export function getDayLabel(day: number): string {
-  return dayNames[day] ?? "Unknown";
+  return DAY_NAMES[day] ?? "Unknown";
 }
 
-function resolvePhotoUrls(item: {
-  imageUrls?: string[];
-  photoUrl?: string;
-  photoUrls?: string[];
-}): string[] {
-  const urls: string[] = [];
-
-  if (Array.isArray(item.imageUrls)) {
-    item.imageUrls.forEach((url) => {
-      if (typeof url === "string" && url.trim()) {
-        urls.push(url.trim());
-      }
-    });
-  }
-
-  if (Array.isArray(item.photoUrls)) {
-    item.photoUrls.forEach((url) => {
-      if (typeof url === "string" && url.trim()) {
-        urls.push(url.trim());
-      }
-    });
-  }
-
-  if (item.photoUrl && item.photoUrl.trim()) {
-    urls.push(item.photoUrl.trim());
-  }
-
-  return Array.from(new Set(urls));
+function startOfDay(date: Date): Date {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return day;
 }
 
-function isMatchingEvent(date: Date, event: SpecialEvent): boolean {
-  const parseDateTime = (value?: string): Date | null => {
-    if (!value) return null;
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  };
-
-  const startAt = parseDateTime(event.startAt);
-  const endAt = parseDateTime(event.endAt);
-
-  if (startAt && endAt) {
-    return date >= startAt && date < endAt;
-  }
-
-  if (startAt) {
-    const startDay = `${startAt.getFullYear()}-${String(startAt.getMonth() + 1).padStart(2, "0")}-${String(startAt.getDate()).padStart(2, "0")}`;
-    const currentDay = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    return startDay === currentDay;
-  }
-
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const dateLabel = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const eventDate = event.date;
-  if (!eventDate) return false;
-  return eventDate === dateLabel;
+function atMinute(day: Date, minute: number): Date {
+  const result = startOfDay(day);
+  result.setMinutes(minute);
+  return result;
 }
 
-function isMatchingActivity(
-  date: Date,
-  season: Season,
-  slot: Activity,
-): boolean {
-  return (
-    slot.season === season &&
-    slot.dayOfWeek === date.getDay() &&
-    date.getHours() >= slot.startHour &&
-    date.getHours() < slot.endHour
+/**
+ * When an event is in effect: [start, end). All-day events and events
+ * without an end time last until the end of their (last) day.
+ */
+export function eventRange(event: SpecialEvent): { start: Date; end: Date } | null {
+  const start = parseLocal(event.startAt) ?? parseLocal(event.date);
+  if (!start) return null;
+  const end = parseLocal(event.endAt);
+  if (end && end > start) return { start, end };
+  return { start, end: addDays(startOfDay(start), 1) };
+}
+
+/** Routines that apply on the given calendar day. */
+export function routinesOn(day: Date, slots: Activity[]): Activity[] {
+  const season = getSeason(day);
+  const weekday = day.getDay();
+  return slots.filter(
+    (slot) => slot.seasons.includes(season) && slot.days.includes(weekday),
+  );
+}
+
+function photoUrls(item: { imageUrls?: string[] }): string[] {
+  return Array.from(
+    new Set((item.imageUrls ?? []).map((url) => url.trim()).filter(Boolean)),
   );
 }
 
@@ -102,152 +62,137 @@ export function resolveActivity(
   date: Date,
   data: TrackerDataset,
 ): ResolvedActivity {
+  // the most recently started event wins
   const event = data.events
-    .filter((item) => isMatchingEvent(date, item))
-    .sort((a, b) => {
-      const aSortValue = a.startAt ?? `${a.date ?? ""}T00:00`;
-      const bSortValue = b.startAt ?? `${b.date ?? ""}T00:00`;
-      const aTime = Date.parse(aSortValue);
-      const bTime = Date.parse(bSortValue);
-      if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
-      if (Number.isNaN(aTime)) return 1;
-      if (Number.isNaN(bTime)) return -1;
-      return bTime - aTime;
-    })[0];
+    .map((item) => ({ item, range: eventRange(item) }))
+    .filter(
+      (entry): entry is { item: SpecialEvent; range: { start: Date; end: Date } } =>
+        !!entry.range && entry.range.start <= date && date < entry.range.end,
+    )
+    .sort((a, b) => b.range.start.getTime() - a.range.start.getTime())[0];
   if (event) {
-    const photoUrls = resolvePhotoUrls(event);
     return {
       source: "event",
-      title: event.title,
-      photoUrl: photoUrls[0],
-      photoUrls,
-      notes: event.notes,
+      title: event.item.title,
+      photoUrls: photoUrls(event.item),
+      notes: event.item.notes,
+      startsAt: event.range.start,
+      endsAt: event.range.end,
     };
   }
 
-  const season = getSeason(date);
-  const slot = data.slots.find((item) =>
-    isMatchingActivity(date, season, item),
-  );
+  // if routines overlap, the shortest (most specific) one wins
+  const minute = minuteOfDay(date);
+  const slot = routinesOn(date, data.slots)
+    .filter((item) => item.startMinute <= minute && minute < item.endMinute)
+    .sort(
+      (a, b) =>
+        a.endMinute - a.startMinute - (b.endMinute - b.startMinute) ||
+        b.startMinute - a.startMinute,
+    )[0];
   if (slot) {
-    const photoUrls = resolvePhotoUrls(slot);
     return {
       source: "activity",
       title: slot.title,
-      photoUrl: photoUrls[0],
-      photoUrls,
+      photoUrls: photoUrls(slot),
       notes: slot.notes,
+      startsAt: atMinute(date, slot.startMinute),
+      endsAt: atMinute(date, slot.endMinute),
     };
   }
 
   return {
     source: "none",
-    title: "No routine item configured for this date and time.",
-    photoUrl: "",
+    title: "Nothing planned. Probably being online somewhere.",
     photoUrls: [],
   };
 }
 
-export function findNextScheduledMoment(
-  fromDate: Date,
-  data: TrackerDataset,
-): Date | null {
-  let nextMoment: Date | null = null;
-
-  for (let offset = 0; offset <= 370; offset += 1) {
-    const day = new Date(fromDate);
-    day.setDate(fromDate.getDate() + offset);
-    day.setHours(0, 0, 0, 0);
-
-    const season = getSeason(day);
-    const slots = data.slots.filter(
-      (slot) => slot.season === season && slot.dayOfWeek === day.getDay(),
-    );
-
-    for (const slot of slots) {
-      const slotStart = new Date(day);
-      slotStart.setHours(slot.startHour, 0, 0, 0);
-
-      if (slotStart <= fromDate) continue;
-      if (!nextMoment || slotStart < nextMoment) {
-        nextMoment = slotStart;
-      }
-    }
-  }
-
-  const eventStarts = data.events
-    .map((event) => {
-      if (event.startAt) {
-        const parsed = new Date(event.startAt);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-      }
-
-      if (event.date) {
-        const parsed = new Date(`${event.date}T00:00:00`);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-      }
-
-      return null;
-    })
-    .filter((value): value is Date => value instanceof Date && value > fromDate)
-    .sort((a, b) => a.getTime() - b.getTime());
-
-  const nextEvent = eventStarts[0] ?? null;
-  if (nextEvent && (!nextMoment || nextEvent < nextMoment)) {
-    return nextEvent;
-  }
-
-  return nextMoment;
+/** Every moment on `day` where what he is doing may change, sorted. */
+function boundariesOn(day: Date, data: TrackerDataset): number[] {
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = addDays(startOfDay(day), 1).getTime();
+  const moments = new Set<number>();
+  routinesOn(day, data.slots).forEach((slot) => {
+    moments.add(atMinute(day, slot.startMinute).getTime());
+    if (slot.endMinute < 1440) moments.add(atMinute(day, slot.endMinute).getTime());
+  });
+  data.events.forEach((event) => {
+    const range = eventRange(event);
+    if (!range) return;
+    [range.start.getTime(), range.end.getTime()].forEach((time) => {
+      if (time >= dayStart && time < dayEnd) moments.add(time);
+    });
+  });
+  return Array.from(moments).sort((a, b) => a - b);
 }
 
-export function findPreviousScheduledMoment(
-  fromDate: Date,
+const SEARCH_DAYS = 370;
+
+function nextBoundary(from: Date, data: TrackerDataset): Date | null {
+  for (let offset = 0; offset <= SEARCH_DAYS; offset += 1) {
+    const found = boundariesOn(addDays(from, offset), data).find(
+      (time) => time > from.getTime(),
+    );
+    if (found !== undefined) return new Date(found);
+  }
+  return null;
+}
+
+function previousBoundary(
+  from: Date,
+  data: TrackerDataset,
+  inclusive: boolean,
+): Date | null {
+  for (let offset = 0; offset <= SEARCH_DAYS; offset += 1) {
+    const found = boundariesOn(addDays(from, -offset), data)
+      .reverse()
+      .find((time) => (inclusive ? time <= from.getTime() : time < from.getTime()));
+    if (found !== undefined) return new Date(found);
+  }
+  return null;
+}
+
+function itemKey(date: Date, data: TrackerDataset): string {
+  const item = resolveActivity(date, data);
+  return `${item.source}|${item.title}|${item.startsAt?.getTime() ?? ""}`;
+}
+
+const MAX_STEPS = 5000;
+
+/** When the item shown at `at` started (it may be hidden behind an event). */
+function startOfItem(at: Date, data: TrackerDataset): Date | null {
+  const key = itemKey(at, data);
+  let cursor = at;
+  for (let step = 0; step < MAX_STEPS; step += 1) {
+    const boundary = previousBoundary(cursor, data, true);
+    if (!boundary) return null;
+    const justBefore = new Date(boundary.getTime() - 1);
+    if (itemKey(justBefore, data) !== key) return boundary;
+    cursor = justBefore;
+  }
+  return null;
+}
+
+/** Start of whatever is shown after the item shown at `from`. */
+export function findNextScheduledMoment(
+  from: Date,
   data: TrackerDataset,
 ): Date | null {
-  let previousMoment: Date | null = null;
-
-  for (let offset = 0; offset <= 370; offset += 1) {
-    const day = new Date(fromDate);
-    day.setDate(fromDate.getDate() - offset);
-    day.setHours(0, 0, 0, 0);
-
-    const season = getSeason(day);
-    const slots = data.slots.filter(
-      (slot) => slot.season === season && slot.dayOfWeek === day.getDay(),
-    );
-
-    for (const slot of slots) {
-      const slotEnd = new Date(day);
-      slotEnd.setHours(Math.max(slot.startHour, slot.endHour - 1), 59, 0, 0);
-
-      if (slotEnd >= fromDate) continue;
-      if (!previousMoment || slotEnd > previousMoment) {
-        previousMoment = slotEnd;
-      }
-    }
+  const key = itemKey(from, data);
+  let cursor: Date | null = from;
+  for (let step = 0; step < MAX_STEPS && cursor; step += 1) {
+    cursor = nextBoundary(cursor, data);
+    if (cursor && itemKey(cursor, data) !== key) return cursor;
   }
+  return null;
+}
 
-  const eventStarts = data.events
-    .map((event) => {
-      if (event.startAt) {
-        const parsed = new Date(event.startAt);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-      }
-
-      if (event.date) {
-        const parsed = new Date(`${event.date}T23:59:00`);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-      }
-
-      return null;
-    })
-    .filter((value): value is Date => value instanceof Date && value < fromDate)
-    .sort((a, b) => b.getTime() - a.getTime());
-
-  const previousEvent = eventStarts[0] ?? null;
-  if (previousEvent && (!previousMoment || previousEvent > previousMoment)) {
-    return previousEvent;
-  }
-
-  return previousMoment;
+/** Start of the item shown before the one shown at `from`. */
+export function findPreviousScheduledMoment(
+  from: Date,
+  data: TrackerDataset,
+): Date | null {
+  const currentStart = startOfItem(from, data);
+  return currentStart ? startOfItem(new Date(currentStart.getTime() - 1), data) : null;
 }

@@ -1,300 +1,260 @@
 ---
+import { Icon } from "astro-icon/components";
 
+const DAYS = [
+  [1, "Mon"],
+  [2, "Tue"],
+  [3, "Wed"],
+  [4, "Thu"],
+  [5, "Fri"],
+  [6, "Sat"],
+  [0, "Sun"],
+] as const;
+const SEASONS = [
+  ["spring", "🌸 Spring"],
+  ["summer", "☀️ Summer"],
+  ["autumn", "🍂 Autumn"],
+  ["winter", "❄️ Winter"],
+] as const;
 ---
 
-<section data-admin-panel class="space-y-4">
-  <section class="space-y-3" aria-label="Moderation section">
-    <h2 class="text-lg font-semibold">Moderation</h2>
-    <div class="card bg-base-200 border border-base-300">
-      <div class="card-body p-4 gap-3">
-        <h3 class="font-semibold">Pending moderation queue</h3>
-        <p data-role="moderation-feedback" class="text-sm text-base-content/70">
-        </p>
-        <div data-role="moderation-queue" class="space-y-3"></div>
+<section data-admin-panel class="space-y-6">
+  <div role="tablist" class="tabs tabs-border flex-nowrap overflow-x-auto">
+    <button role="tab" class="tab gap-2 shrink-0 whitespace-nowrap break-keep" type="button" data-tab="routines">
+      Routines <span class="badge badge-sm badge-ghost" data-count="routines">…</span>
+    </button>
+    <button role="tab" class="tab gap-2 shrink-0 whitespace-nowrap break-keep" type="button" data-tab="events">
+      Events <span class="badge badge-sm badge-ghost" data-count="events">…</span>
+    </button>
+    <button role="tab" class="tab gap-2 shrink-0 whitespace-nowrap break-keep" type="button" data-tab="guestbook">
+      Guestbook <span class="badge badge-sm badge-ghost" data-count="guestbook">…</span>
+    </button>
+  </div>
+
+  <!-- Routines -->
+  <section data-panel="routines" class="space-y-4 hidden" aria-label="Routines">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="join" data-role="season-picker" aria-label="Season">
+        {
+          SEASONS.map(([value, label]) => (
+            <button class="btn btn-sm join-item" type="button" data-season={value}>
+              {label}
+            </button>
+          ))
+        }
       </div>
+      <div class="join">
+        <button class="btn btn-sm join-item" type="button" data-view="week" title="Week view">
+          <Icon name="mdi:calendar-week" size="16" /> Week
+        </button>
+        <button class="btn btn-sm join-item" type="button" data-view="list" title="List view">
+          <Icon name="mdi:format-list-bulleted" size="16" /> List
+        </button>
+      </div>
+      <button class="btn btn-sm btn-primary ml-auto gap-1" type="button" data-role="new-routine">
+        <Icon name="mdi:plus" size="16" /> New routine
+      </button>
+    </div>
+
+    <div data-role="week-view" class="space-y-2">
+      <p class="text-sm text-base-content/70">
+        Click a routine to edit it, or an empty (striped) slot to plan
+        something there. A routine that repeats has the same colour every day.
+      </p>
+      <div class="overflow-x-auto">
+        <div data-role="week-grid" class="min-w-[40rem]"></div>
+      </div>
+    </div>
+
+    <div data-role="list-view" class="space-y-2 hidden">
+      <label class="input input-sm w-full sm:w-72">
+        <Icon name="mdi:magnify" size="16" class="opacity-60" />
+        <input type="search" data-role="routine-search" placeholder="Search routines" />
+      </label>
+      <div data-role="routine-list"></div>
     </div>
   </section>
 
-  <section class="space-y-4" aria-label="Tracker management section">
-    <h2 class="text-lg font-semibold">Tracker Management</h2>
-
-    <div class="card bg-base-200 border border-base-300">
-      <div class="card-body p-4">
-        <h3 class="font-semibold">Tracker summary</h3>
-        <p data-role="tracker-preview" class="text-sm text-base-content/70"></p>
-      </div>
+  <!-- Events -->
+  <section data-panel="events" class="space-y-4 hidden" aria-label="Events">
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="text-sm text-base-content/70 grow">
+        Events take over the routine while they last.
+      </p>
+      <button class="btn btn-sm btn-primary gap-1" type="button" data-role="new-event">
+        <Icon name="mdi:plus" size="16" /> New event
+      </button>
     </div>
-
-    <div class="space-y-4">
-      <form
-        data-role="slot-form"
-        class="card bg-base-200 border border-base-300"
-      >
-        <div class="card-body p-4 gap-4">
-          <h3 class="font-semibold" data-role="slot-form-title">
-            Add or edit activity
-          </h3>
-          <p
-            data-role="slot-editing-hint"
-            class="hidden rounded-md border border-info/40 bg-info/10 px-3 py-2 text-xs text-info-content"
-          >
-          </p>
-          <input type="hidden" name="id" value="" />
-
-          <div class="space-y-2">
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
-            >
-              Details
-            </p>
-            <input
-              class="input input-bordered w-full input-lg"
-              name="title"
-              type="text"
-              placeholder="Activity title"
-              required
-            />
-            <div class="grid grid-cols-2 gap-2">
-              <select name="season" class="select select-bordered" required>
-                <option value="spring">spring</option>
-                <option value="summer">summer</option>
-                <option value="autumn">autumn</option>
-                <option value="winter">winter</option>
-              </select>
-              <select class="select select-bordered" name="dayOfWeek" required>
-                <option value="0">Sunday</option>
-                <option value="1">Monday</option>
-                <option value="2">Tuesday</option>
-                <option value="3">Wednesday</option>
-                <option value="4">Thursday</option>
-                <option value="5">Friday</option>
-                <option value="6">Saturday</option>
-              </select>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="form-control gap-1">
-                <span class="label-text text-xs text-base-content/70"
-                  >Start time</span
-                >
-                <input
-                  class="input input-bordered"
-                  name="startHour"
-                  type="time"
-                  step="60"
-                  required
-                />
-              </label>
-              <label class="form-control gap-1">
-                <span class="label-text text-xs text-base-content/70"
-                  >End time</span
-                >
-                <input
-                  class="input input-bordered"
-                  name="endHour"
-                  type="time"
-                  step="60"
-                  required
-                />
-              </label>
-            </div>
-          </div>
-
-          <div
-            class="rounded-lg border border-base-300 bg-base-100 p-3 space-y-2"
-          >
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
-            >
-              Images (reorderable)
-            </p>
-            <p class="text-xs text-base-content/70">
-              Add a URL or pick a file to create a removable image row. Uploads
-              happen only on submit.
-            </p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                class="input input-bordered input-sm flex-1"
-                data-role="slot-image-url-input"
-                type="url"
-                placeholder="https://example.com/image.jpg"
-              />
-              <button
-                class="btn btn-sm btn-outline"
-                data-role="slot-add-image-url"
-                type="button"
-              >
-                Add URL
-              </button>
-              <input
-                class="file-input file-input-bordered file-input-sm"
-                data-role="slot-add-image-file"
-                type="file"
-                accept="image/*"
-              />
-            </div>
-            <div data-role="slot-image-items" class="space-y-2"></div>
-          </div>
-
-          <textarea
-            class="textarea textarea-bordered w-full min-h-32 resize-y"
-            name="notes"
-            placeholder="Notes"></textarea>
-          <div class="flex gap-2">
-            <button
-              class="btn btn-primary"
-              data-role="slot-submit"
-              type="submit">Add slot</button
-            >
-            <button
-              class="btn btn-ghost hidden"
-              data-role="slot-cancel"
-              type="button">Cancel edit</button
-            >
-          </div>
-        </div>
-      </form>
-
-      <div class="card bg-base-200 border border-base-300">
-        <div class="card-body p-4 gap-3">
-          <h3 class="font-semibold">Existing activities</h3>
-          <p
-            data-role="activities-feedback"
-            class="text-sm text-base-content/70"
-          >
-          </p>
-          <div data-role="activities-list" class="space-y-3"></div>
-        </div>
-      </div>
-
-      <form
-        data-role="event-form"
-        class="card bg-base-200 border border-base-300"
-      >
-        <div class="card-body p-4 gap-4">
-          <h3 class="font-semibold" data-role="event-form-title">
-            Add special event
-          </h3>
-          <p
-            data-role="event-editing-hint"
-            class="hidden rounded-md border border-info/40 bg-info/10 px-3 py-2 text-xs text-info-content"
-          >
-          </p>
-          <input type="hidden" name="id" value="" />
-          <p class="text-xs text-base-content/70">
-            Events override default activity tasks for the selected date and
-            time.
-          </p>
-
-          <div class="space-y-2">
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
-            >
-              Details
-            </p>
-            <input
-              class="input input-bordered w-full input-lg"
-              name="title"
-              type="text"
-              placeholder="Event title"
-              required
-            />
-            <div class="grid grid-cols-1 gap-2 lg:grid-cols-2">
-              <label class="form-control gap-1 block w-full">
-                <span class="label-text text-xs text-base-content/70"
-                  >Start date and time</span
-                >
-                <input
-                  class="input input-bordered w-full"
-                  name="startAt"
-                  type="datetime-local"
-                  step="60"
-                  required
-                />
-              </label>
-              <label class="form-control gap-1 block w-full">
-                <span class="label-text text-xs text-base-content/70"
-                  >End date and time (optional)</span
-                >
-                <input
-                  class="input input-bordered w-full"
-                  name="endAt"
-                  type="datetime-local"
-                  step="60"
-                  placeholder="Optional end datetime"
-                />
-              </label>
-            </div>
-          </div>
-
-          <div
-            class="rounded-lg border border-base-300 bg-base-100 p-3 space-y-2"
-          >
-            <p
-              class="text-xs font-medium uppercase tracking-wide text-base-content/70"
-            >
-              Images (reorderable)
-            </p>
-            <p class="text-xs text-base-content/70">
-              Add a URL or pick a file to create a removable image row. Uploads
-              happen only on submit.
-            </p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                class="input input-bordered input-sm flex-1"
-                data-role="event-image-url-input"
-                type="url"
-                placeholder="https://example.com/image.jpg"
-              />
-              <button
-                class="btn btn-sm btn-outline"
-                data-role="event-add-image-url"
-                type="button"
-              >
-                Add URL
-              </button>
-              <input
-                class="file-input file-input-bordered file-input-sm"
-                data-role="event-add-image-file"
-                type="file"
-                accept="image/*"
-              />
-            </div>
-            <div data-role="event-image-items" class="space-y-2"></div>
-          </div>
-
-          <textarea
-            class="textarea textarea-bordered w-full min-h-32 resize-y"
-            name="notes"
-            placeholder="Notes"></textarea>
-          <div class="flex gap-2">
-            <button
-              class="btn btn-primary"
-              data-role="event-submit"
-              type="submit"
-            >
-              Add event
-            </button>
-            <button
-              class="btn btn-ghost hidden"
-              data-role="event-cancel"
-              type="button"
-            >
-              Cancel edit
-            </button>
-          </div>
-        </div>
-      </form>
-
-      <div class="card bg-base-200 border border-base-300">
-        <div class="card-body p-4 gap-3">
-          <h3 class="font-semibold">Existing events</h3>
-          <p data-role="events-feedback" class="text-sm text-base-content/70">
-          </p>
-          <div data-role="events-list" class="space-y-3"></div>
-        </div>
-      </div>
-    </div>
+    <div data-role="event-list"></div>
   </section>
+
+  <!-- Guestbook -->
+  <section data-panel="guestbook" class="space-y-4 hidden" aria-label="Guestbook">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="join" data-role="message-filter">
+        <button class="btn btn-sm join-item" type="button" data-status="pending">Pending</button>
+        <button class="btn btn-sm join-item" type="button" data-status="approved">Approved</button>
+        <button class="btn btn-sm join-item" type="button" data-status="rejected">Rejected</button>
+      </div>
+      <button
+        class="btn btn-sm btn-success btn-outline ml-auto hidden"
+        type="button"
+        data-role="approve-all"
+      >
+        Approve all
+      </button>
+    </div>
+    <div data-role="message-list"></div>
+  </section>
+
+  <!-- Routine editor -->
+  <dialog class="modal modal-bottom sm:modal-middle" data-role="routine-dialog">
+    <form class="modal-box max-w-2xl space-y-4" data-role="routine-form" novalidate>
+      <div class="flex items-start justify-between gap-2">
+        <h3 class="text-xl font-bold" data-role="routine-dialog-title">New routine</h3>
+        <button class="btn btn-sm btn-circle btn-ghost" type="button" data-close aria-label="Close">
+          <Icon name="mdi:close" size="18" />
+        </button>
+      </div>
+
+      <div
+        class="alert alert-soft alert-info text-sm py-2 hidden"
+        data-role="routine-scope"
+      >
+        <div class="space-y-1">
+          <p data-role="routine-scope-text"></p>
+          <button class="btn btn-xs btn-outline" type="button" data-role="routine-split"></button>
+        </div>
+      </div>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium">What is he doing?</span>
+        <input class="input w-full" name="title" maxlength="180" required placeholder="e.g. Lunch break" />
+      </label>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-sm font-medium">From</span>
+          <input class="input w-full" type="time" name="start" required />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-sm font-medium">Until</span>
+          <input class="input w-full" type="time" name="end" required />
+          <span class="text-xs text-base-content/60">00:00 means midnight</span>
+        </label>
+      </div>
+
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-medium mb-1">On</legend>
+        <div class="flex flex-wrap gap-1" data-role="day-chips">
+          {
+            DAYS.map(([value, label]) => (
+              <button class="btn btn-sm w-14 break-keep" type="button" data-day={value} aria-pressed="false">
+                {label}
+              </button>
+            ))
+          }
+        </div>
+        <div class="flex flex-wrap gap-1 text-xs">
+          <button class="btn btn-xs btn-ghost" type="button" data-days="1,2,3,4,5">Weekdays</button>
+          <button class="btn btn-xs btn-ghost" type="button" data-days="0,6">Weekends</button>
+          <button class="btn btn-xs btn-ghost" type="button" data-days="0,1,2,3,4,5,6">Every day</button>
+          <button class="btn btn-xs btn-ghost" type="button" data-days="">Clear</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-medium mb-1">In</legend>
+        <div class="flex flex-wrap gap-1" data-role="season-chips">
+          {
+            SEASONS.map(([value, label]) => (
+              <button class="btn btn-sm break-keep" type="button" data-season={value} aria-pressed="false">
+                {label}
+              </button>
+            ))
+          }
+          <button class="btn btn-sm btn-ghost" type="button" data-role="all-year">All year</button>
+        </div>
+      </fieldset>
+
+      <div class="text-sm hidden" data-role="routine-overlaps"></div>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium">Notes <span class="font-normal text-base-content/60">(optional)</span></span>
+        <textarea class="textarea w-full" name="notes" rows="3" maxlength="1000"></textarea>
+      </label>
+
+      <div data-role="routine-media"></div>
+
+      <p class="text-sm text-error" data-role="routine-error" aria-live="polite"></p>
+
+      <div class="modal-action flex-wrap mt-2">
+        <button class="btn btn-error btn-ghost mr-auto hidden" type="button" data-role="routine-delete">
+          Delete
+        </button>
+        <button class="btn btn-ghost hidden" type="button" data-role="routine-copy">Save as copy</button>
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <!-- Event editor -->
+  <dialog class="modal modal-bottom sm:modal-middle" data-role="event-dialog">
+    <form class="modal-box max-w-2xl space-y-4" data-role="event-form" novalidate>
+      <div class="flex items-start justify-between gap-2">
+        <h3 class="text-xl font-bold" data-role="event-dialog-title">New event</h3>
+        <button class="btn btn-sm btn-circle btn-ghost" type="button" data-close aria-label="Close">
+          <Icon name="mdi:close" size="18" />
+        </button>
+      </div>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium">What's happening?</span>
+        <input class="input w-full" name="title" maxlength="180" required placeholder="e.g. Birthday dinner" />
+      </label>
+
+      <label class="flex items-center gap-2 cursor-pointer w-fit">
+        <input type="checkbox" class="toggle toggle-sm" name="allDay" />
+        <span class="text-sm">All day</span>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-sm font-medium">Starts</span>
+          <input class="input w-full" type="datetime-local" name="start" required />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-sm font-medium" data-role="event-end-label">Ends</span>
+          <input class="input w-full" type="datetime-local" name="end" />
+        </label>
+      </div>
+
+      <p class="text-sm text-base-content/70" data-role="event-overrides"></p>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium">Notes <span class="font-normal text-base-content/60">(optional)</span></span>
+        <textarea class="textarea w-full" name="notes" rows="3" maxlength="1000"></textarea>
+      </label>
+
+      <div data-role="event-media"></div>
+
+      <p class="text-sm text-error" data-role="event-error" aria-live="polite"></p>
+
+      <div class="modal-action flex-wrap mt-2">
+        <button class="btn btn-error btn-ghost mr-auto hidden" type="button" data-role="event-delete">
+          Delete
+        </button>
+        <button class="btn btn-ghost hidden" type="button" data-role="event-copy">Save as copy</button>
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <div class="toast toast-end z-50" data-role="toasts" aria-live="polite"></div>
 </section>
 
 <script>

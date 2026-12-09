@@ -1,14 +1,15 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
 import AdminPanel from "@components/admin/AdminPanel.astro";
-import SectionHeader from "@src/components/common/SectionHeader.astro";
+import PageIntro from "@components/common/PageIntro.astro";
 ---
 
 <BaseLayout title="Admin" sideBarActiveItemID="admin" currentPage={1}>
-  <SectionHeader
-    title="Activities and Moderation Admin Panel"
-    subtitle="Manage activity slots, special events, and pending guestbook submissions."
-  />
+  <PageIntro kicker="Backstage 🎪" title="Admin">
+    <p class="py-3 text-base-content/80 max-w-3xl">
+      Plan his week, add special events and moderate the guestbook.
+    </p>
+  </PageIntro>
 
   <AdminPanel />
 </BaseLayout>

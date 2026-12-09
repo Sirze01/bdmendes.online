@@ -1,0 +1,28 @@
+---
+import { Icon } from "astro-icon/components";
+
+// Hidden until the client knows which providers the server has enabled.
+const providers = [
+  { name: "github", label: "GitHub", icon: "mdi:github" },
+  { name: "google", label: "Google", icon: "mdi:google" },
+  { name: "discord", label: "Discord", icon: "mdi:discord" },
+];
+---
+
+<div class="flex flex-wrap gap-2" data-role="oauth-buttons">
+  {
+    providers.map((provider) => (
+      <button
+        class="btn btn-outline gap-2 hidden"
+        type="button"
+        data-oauth-provider={provider.name}
+      >
+        <Icon name={provider.icon} size="18" />
+        Sign in with {provider.label}
+      </button>
+    ))
+  }
+  <p class="text-sm text-base-content/60 hidden" data-role="oauth-none">
+    Social sign-in is not available right now.
+  </p>
+</div>

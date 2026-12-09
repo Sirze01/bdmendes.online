@@ -11,3 +11,4 @@ dist
 *.log
 npm-debug.log*
 pnpm-debug.log*
+backup-*/

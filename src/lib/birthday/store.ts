@@ -1,113 +1,49 @@
-import PocketBase from "pocketbase";
-import type {
-  GuestbookMessage,
-  GuestbookSubmission,
-  MessageStatus,
-  TrackerDataset,
-  SpecialEvent,
-  Activity,
+import type PocketBase from "pocketbase";
+import {
+  DAY_KEYS,
+  SEASONS,
+  type Activity,
+  type DayKey,
+  type GuestbookMessage,
+  type GuestbookSubmission,
+  type MessageStatus,
+  type Season,
+  type SpecialEvent,
+  type TrackerDataset,
 } from "./types";
+import { getPocketBase } from "./util";
 
-const EMPTY_ACTIVITY_DATASET: TrackerDataset = { slots: [], events: [] };
+type TrackerCollection = "tracker_activities" | "tracker_events";
+type RawRecord = Record<string, unknown>;
 
-function getPocketBase(): PocketBase {
-  const url =
-    import.meta.env.PUBLIC_POCKETBASE_URL ||
-    (typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:8090");
-  return new PocketBase(url);
-}
-
-function nextId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-}
-
-function requirePocketBase(): PocketBase {
-  const pb = getPocketBase();
-  return pb;
-}
-
-function parseImageUrlsField(value: unknown): string[] {
+function splitLines(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value
-      .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
-      .filter(Boolean);
+    return value.map((entry) => String(entry ?? "").trim()).filter(Boolean);
   }
-
-  if (typeof value === "string") {
-    return value
-      .split(/\r?\n|,/)
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-  }
-
-  return [];
-}
-
-function toUniqueImageUrls(urls: string[]): string[] {
-  return Array.from(new Set(urls.map((url) => url.trim()).filter(Boolean)));
-}
-
-function parseImageOrderField(value: unknown): string[] {
   if (typeof value !== "string") return [];
   return value
     .split(/\r?\n/)
-    .map((item) => item.trim())
+    .map((entry) => entry.trim())
     .filter(Boolean);
 }
 
-function extractPocketBaseFileName(
-  imageUrl: string,
-  expectedRecordId: string,
-): string | undefined {
-  const value = String(imageUrl ?? "").trim();
-  if (!value) return undefined;
-
-  try {
-    const parsed = new URL(value);
-    const segments = parsed.pathname.split("/").filter(Boolean);
-    const filesIndex = segments.indexOf("files");
-    if (filesIndex < 0) return undefined;
-
-    const recordId = segments[filesIndex + 2];
-    const fileName = segments[filesIndex + 3];
-    if (!recordId || !fileName) return undefined;
-    if (recordId !== expectedRecordId) return undefined;
-    return decodeURIComponent(fileName);
-  } catch {
-    return undefined;
-  }
-}
-
-function collectRemovedPocketBasePhotos(
-  recordId: string,
-  existingPhotoNames: string[],
-  retainedImageUrls: string[],
-): string[] {
-  const retained = new Set(
-    retainedImageUrls
-      .map((url) => extractPocketBaseFileName(url, recordId))
-      .filter((name): name is string => Boolean(name)),
-  );
-  return existingPhotoNames.filter((name) => !retained.has(name));
-}
-
-function buildImageUrlsForRecord(
-  pb: PocketBase,
-  collectionName: "tracker_activities" | "tracker_events",
-  record: Record<string, unknown>,
-): string[] {
-  const urlsFromText = parseImageUrlsField(record.images);
-  const urlsFromLegacyText = parseImageUrlsField(record.photoUrls);
-  const urlsFromLegacy =
-    typeof record.photoUrl === "string" && record.photoUrl.trim()
-      ? [record.photoUrl.trim()]
-      : [];
-  const fileNames = Array.isArray(record.photos)
+function photoNames(record: RawRecord): string[] {
+  return Array.isArray(record.photos)
     ? record.photos.filter((item): item is string => typeof item === "string")
     : [];
-  const urlsFromFiles = fileNames.map((fileName) =>
+}
+
+/**
+ * Image URLs in display order. `imageOrder` lists "u:<url>" and "f:<index>"
+ * (index into the uploaded `photos`); anything it misses is appended.
+ */
+function buildImageUrls(
+  pb: PocketBase,
+  collectionName: TrackerCollection,
+  record: RawRecord,
+): string[] {
+  const urls = splitLines(record.images);
+  const files = photoNames(record).map((fileName) =>
     pb.files.getURL(
       {
         id: String(record.id ?? ""),
@@ -117,359 +53,268 @@ function buildImageUrlsForRecord(
       fileName,
     ),
   );
-  const imageOrder =
-    parseImageOrderField(record.imageOrder).length > 0
-      ? parseImageOrderField(record.imageOrder)
-      : parseImageOrderField(record.photoOrder);
-
-  if (imageOrder.length === 0) {
-    return toUniqueImageUrls([
-      ...urlsFromText,
-      ...urlsFromLegacyText,
-      ...urlsFromLegacy,
-      ...urlsFromFiles,
-    ]);
-  }
 
   const ordered: string[] = [];
-  imageOrder.forEach((entry) => {
-    if (entry.startsWith("u:")) {
-      const url = entry.slice(2).trim();
-      if (url) ordered.push(url);
-      return;
-    }
+  for (const entry of splitLines(record.imageOrder)) {
+    if (entry.startsWith("u:")) ordered.push(entry.slice(2).trim());
     if (entry.startsWith("f:")) {
-      const idx = Number(entry.slice(2));
-      if (!Number.isNaN(idx) && urlsFromFiles[idx]) {
-        ordered.push(urlsFromFiles[idx]);
-      }
+      const file = files[Number(entry.slice(2))];
+      if (file) ordered.push(file);
     }
-  });
-
-  return toUniqueImageUrls([
-    ...ordered,
-    ...urlsFromText,
-    ...urlsFromLegacyText,
-    ...urlsFromLegacy,
-  ]);
+  }
+  return Array.from(new Set([...ordered, ...urls, ...files].filter(Boolean)));
 }
 
-function toEventDateLabel(startAt?: string, fallbackDate?: string): string {
-  const normalizedStart = String(startAt ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}T/.test(normalizedStart)) {
-    return normalizedStart.slice(0, 10);
-  }
-
-  const normalizedFallback = String(fallbackDate ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(normalizedFallback)) {
-    return normalizedFallback;
-  }
-
-  return new Date().toISOString().slice(0, 10);
-}
-
-function hourRangeToDateTimes(
-  dateValue: string,
-  startHour: unknown,
-  endHour: unknown,
-): { startAt?: string; endAt?: string } {
-  const normalizedDate = String(dateValue ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)) {
-    return { startAt: undefined, endAt: undefined };
-  }
-
-  const toHour = (value: unknown): number | undefined => {
-    if (typeof value === "number") return value;
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value);
-      return Number.isNaN(parsed) ? undefined : parsed;
-    }
+/** Name of a file stored on `recordId`, if `url` points at one. */
+export function ownFileName(url: string, recordId: string): string | undefined {
+  try {
+    const segments = new URL(url).pathname.split("/").filter(Boolean);
+    const filesIndex = segments.indexOf("files");
+    if (filesIndex < 0 || segments[filesIndex + 2] !== recordId) return undefined;
+    const fileName = segments[filesIndex + 3];
+    return fileName ? decodeURIComponent(fileName) : undefined;
+  } catch {
     return undefined;
+  }
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+function toActivity(pb: PocketBase, item: RawRecord): Activity {
+  const seasons = (Array.isArray(item.seasons) ? item.seasons : []).filter(
+    (season): season is Season => SEASONS.includes(season as Season),
+  );
+  const days = (Array.isArray(item.days) ? item.days : [])
+    .map((day) => DAY_KEYS.indexOf(day as DayKey))
+    .filter((day) => day >= 0)
+    .sort((a, b) => a - b);
+  return {
+    id: String(item.id ?? ""),
+    seasons,
+    days,
+    startMinute: Number(item.startMinute ?? 0),
+    endMinute: Number(item.endMinute ?? 60),
+    title: String(item.title ?? ""),
+    notes: optionalText(item.notes),
+    imageUrls: buildImageUrls(pb, "tracker_activities", item),
   };
+}
 
-  const start = toHour(startHour);
-  const end = toHour(endHour);
-  const startAt =
-    typeof start === "number"
-      ? `${normalizedDate}T${String(Math.max(0, Math.min(23, Math.floor(start)))).padStart(2, "0")}:00`
-      : undefined;
-  const endAt =
-    typeof end === "number"
-      ? `${normalizedDate}T${String(Math.max(0, Math.min(23, Math.floor(end)))).padStart(2, "0")}:00`
-      : undefined;
-
-  return { startAt, endAt };
+function toSpecialEvent(pb: PocketBase, item: RawRecord): SpecialEvent {
+  const startAt = optionalText(item.startAt)?.trim();
+  const rawDate = String(item.date ?? "").slice(0, 10);
+  return {
+    id: String(item.id ?? ""),
+    date: startAt?.slice(0, 10) || rawDate,
+    startAt,
+    endAt: optionalText(item.endAt)?.trim(),
+    allDay: item.allDay === true,
+    title: String(item.title ?? ""),
+    notes: optionalText(item.notes),
+    imageUrls: buildImageUrls(pb, "tracker_events", item),
+  };
 }
 
 export async function getTrackerDataset(): Promise<TrackerDataset> {
-  const pb = requirePocketBase();
+  const pb = getPocketBase();
   try {
-    const slotsRaw = await pb
-      .collection("tracker_activities")
-      .getFullList<Record<string, unknown>>({
-        sort: "+season,+dayOfWeek,+startHour",
-      });
-    const slots: Activity[] = slotsRaw.map((item) => {
-      const imageUrls = buildImageUrlsForRecord(pb, "tracker_activities", item);
-      return {
-        id: String(item.id ?? ""),
-        season: String(item.season ?? "spring") as Activity["season"],
-        dayOfWeek: Number(item.dayOfWeek ?? 0),
-        startHour: Number(item.startHour ?? 0),
-        endHour: Number(item.endHour ?? 1),
-        title: String(item.title ?? ""),
-        imageUrls,
-        imageOrder:
-          parseImageOrderField(item.imageOrder).length > 0
-            ? parseImageOrderField(item.imageOrder)
-            : parseImageOrderField(item.photoOrder),
-        notes:
-          typeof item.notes === "string" && item.notes.trim()
-            ? item.notes
-            : undefined,
-      };
-    });
-
-    const eventsRaw = await pb
-      .collection("tracker_events")
-      .getFullList<Record<string, unknown>>({
-        sort: "+date,+startAt",
-      });
-    const events: SpecialEvent[] = eventsRaw.map((item) => {
-      const imageUrls = buildImageUrlsForRecord(pb, "tracker_events", item);
-      const directStartAt =
-        typeof item.startAt === "string" && item.startAt.trim()
-          ? item.startAt.trim()
-          : undefined;
-      const directEndAt =
-        typeof item.endAt === "string" && item.endAt.trim()
-          ? item.endAt.trim()
-          : undefined;
-      const legacyDateTimes = hourRangeToDateTimes(
-        String(item.date ?? ""),
-        item.startHour,
-        item.endHour,
-      );
-      const startAt = directStartAt ?? legacyDateTimes.startAt;
-      const endAt = directEndAt ?? legacyDateTimes.endAt;
-      return {
-        id: String(item.id ?? ""),
-        date: toEventDateLabel(startAt, String(item.date ?? "")),
-        startAt,
-        endAt,
-        title: String(item.title ?? ""),
-        imageUrls,
-        imageOrder:
-          parseImageOrderField(item.imageOrder).length > 0
-            ? parseImageOrderField(item.imageOrder)
-            : parseImageOrderField(item.photoOrder),
-        notes:
-          typeof item.notes === "string" && item.notes.trim()
-            ? item.notes
-            : undefined,
-      };
-    });
-    return { slots, events };
+    const [slots, events] = await Promise.all([
+      pb
+        .collection("tracker_activities")
+        .getFullList<RawRecord>({ sort: "+startMinute,+title" }),
+      pb.collection("tracker_events").getFullList<RawRecord>({ sort: "+startAt" }),
+    ]);
+    return {
+      slots: slots.map((item) => toActivity(pb, item)),
+      events: events.map((item) => toSpecialEvent(pb, item)),
+    };
   } catch {
     console.error("Failed to fetch tracker dataset from PocketBase.");
-    return EMPTY_ACTIVITY_DATASET;
+    return { slots: [], events: [] };
   }
+}
+
+/** One image slot in an editor: an external URL, a stored file or a new upload. */
+export type MediaItem =
+  | { kind: "url"; url: string }
+  | { kind: "file"; file: File };
+
+async function saveTrackerRecord(
+  collection: TrackerCollection,
+  id: string | undefined,
+  fields: Record<string, string | string[]>,
+  media: MediaItem[],
+): Promise<RawRecord> {
+  const pb = getPocketBase();
+  const formData = new FormData();
+  Object.entries(fields).forEach(([key, value]) => {
+    // repeated keys are how multipart sends a multi-select
+    if (Array.isArray(value)) value.forEach((item) => formData.append(key, item));
+    else formData.set(key, value);
+  });
+
+  const urls: string[] = [];
+  const order: string[] = [];
+  const uploads: File[] = [];
+  media.forEach((item) => {
+    if (item.kind === "url") {
+      urls.push(item.url);
+      order.push(`u:${item.url}`);
+    } else {
+      order.push(`f:new:${uploads.push(item.file) - 1}`);
+    }
+  });
+
+  let kept: string[] = [];
+  if (id) {
+    const existing = await pb.collection(collection).getOne<RawRecord>(id);
+    const stored = photoNames(existing);
+    const retained = new Set(
+      urls.map((url) => ownFileName(url, id)).filter((name): name is string => !!name),
+    );
+    stored.filter((name) => !retained.has(name)).forEach((name) => {
+      formData.append("photos-", name);
+    });
+    kept = stored.filter((name) => retained.has(name));
+  }
+
+  // Own stored files are referenced by index, not URL, so they keep working
+  // if the host changes. New uploads are appended after the kept files.
+  const fileIndex = new Map(kept.map((name, index) => [name, index]));
+  const imageOrder = order.map((entry) => {
+    if (entry.startsWith("f:new:")) {
+      return `f:${kept.length + Number(entry.slice(6))}`;
+    }
+    const name = id ? ownFileName(entry.slice(2), id) : undefined;
+    return name !== undefined && fileIndex.has(name) ? `f:${fileIndex.get(name)}` : entry;
+  });
+  const externalUrls = urls.filter((url) => !(id && ownFileName(url, id)));
+
+  formData.set("images", externalUrls.join("\n"));
+  formData.set("imageOrder", imageOrder.join("\n"));
+  uploads.forEach((file) => formData.append(id ? "photos+" : "photos", file));
+
+  return id
+    ? pb.collection(collection).update<RawRecord>(id, formData)
+    : pb.collection(collection).create<RawRecord>(formData);
 }
 
 export async function saveActivity(
-  activity: Activity,
-  photos: File[] = [],
-): Promise<void> {
-  const pb = requirePocketBase();
-  const formData = new FormData();
-  formData.set("season", activity.season);
-  formData.set("dayOfWeek", String(activity.dayOfWeek));
-  formData.set("startHour", String(activity.startHour));
-  formData.set("endHour", String(activity.endHour));
-  formData.set("title", activity.title);
-  formData.set("images", (activity.imageUrls ?? []).join("\n"));
-  formData.set("imageOrder", (activity.imageOrder ?? []).join("\n"));
-  formData.set("notes", activity.notes ?? "");
-  photos.forEach((photo) => {
-    formData.append("photos", photo);
-  });
-  await pb.collection("tracker_activities").create(formData);
-}
-
-export async function updateActivity(
-  activity: Activity,
-  photos: File[] = [],
-): Promise<void> {
-  const pb = requirePocketBase();
-  if (!activity.id) {
-    throw new Error("Activity id is required for updates.");
-  }
-
-  const existingRecord = await pb
-    .collection("tracker_activities")
-    .getOne<Record<string, unknown>>(activity.id);
-  const existingPhotoNames = Array.isArray(existingRecord.photos)
-    ? existingRecord.photos.filter(
-        (item): item is string => typeof item === "string",
-      )
-    : [];
-  const removedPhotos = collectRemovedPocketBasePhotos(
-    activity.id,
-    existingPhotoNames,
-    activity.imageUrls ?? [],
+  activity: Omit<Activity, "id"> & { id?: string },
+  media: MediaItem[] = [],
+): Promise<Activity> {
+  const record = await saveTrackerRecord(
+    "tracker_activities",
+    activity.id || undefined,
+    {
+      title: activity.title,
+      notes: activity.notes ?? "",
+      startMinute: String(activity.startMinute),
+      endMinute: String(activity.endMinute),
+      seasons: activity.seasons,
+      days: activity.days.map((day) => DAY_KEYS[day]),
+    },
+    media,
   );
-
-  const formData = new FormData();
-  formData.set("season", activity.season);
-  formData.set("dayOfWeek", String(activity.dayOfWeek));
-  formData.set("startHour", String(activity.startHour));
-  formData.set("endHour", String(activity.endHour));
-  formData.set("title", activity.title);
-  formData.set("images", (activity.imageUrls ?? []).join("\n"));
-  formData.set("imageOrder", (activity.imageOrder ?? []).join("\n"));
-  formData.set("notes", activity.notes ?? "");
-  removedPhotos.forEach((photoName) => {
-    formData.append("photos-", photoName);
-  });
-  photos.forEach((photo) => {
-    formData.append("photos+", photo);
-  });
-  await pb.collection("tracker_activities").update(activity.id, formData);
+  return toActivity(getPocketBase(), record);
 }
 
 export async function deleteActivity(id: string): Promise<void> {
-  const pb = requirePocketBase();
-  await pb.collection("tracker_activities").delete(id);
+  await getPocketBase().collection("tracker_activities").delete(id);
 }
 
 export async function saveSpecialEvent(
-  event: SpecialEvent,
-  photos: File[] = [],
-): Promise<void> {
-  const date = toEventDateLabel(event.startAt, event.date);
-
-  const pb = requirePocketBase();
-  const formData = new FormData();
-  formData.set("date", date);
-  formData.set("startAt", event.startAt ?? "");
-  formData.set("endAt", event.endAt ?? "");
-  formData.set("title", event.title);
-  formData.set("images", (event.imageUrls ?? []).join("\n"));
-  formData.set("imageOrder", (event.imageOrder ?? []).join("\n"));
-  formData.set("notes", event.notes ?? "");
-  photos.forEach((photo) => {
-    formData.append("photos", photo);
-  });
-  await pb.collection("tracker_events").create(formData);
-}
-
-export async function updateSpecialEvent(
-  event: SpecialEvent,
-  photos: File[] = [],
-): Promise<void> {
-  const pb = requirePocketBase();
-  if (!event.id) {
-    throw new Error("Event id is required for updates.");
-  }
-
-  const existingRecord = await pb
-    .collection("tracker_events")
-    .getOne<Record<string, unknown>>(event.id);
-  const existingPhotoNames = Array.isArray(existingRecord.photos)
-    ? existingRecord.photos.filter(
-        (item): item is string => typeof item === "string",
-      )
-    : [];
-  const removedPhotos = collectRemovedPocketBasePhotos(
-    event.id,
-    existingPhotoNames,
-    event.imageUrls ?? [],
+  event: Omit<SpecialEvent, "id" | "date"> & { id?: string },
+  media: MediaItem[] = [],
+): Promise<SpecialEvent> {
+  const startAt = event.startAt ?? "";
+  const record = await saveTrackerRecord(
+    "tracker_events",
+    event.id || undefined,
+    {
+      date: startAt.slice(0, 10),
+      startAt,
+      endAt: event.endAt ?? "",
+      allDay: event.allDay ? "true" : "false",
+      title: event.title,
+      notes: event.notes ?? "",
+    },
+    media,
   );
-
-  const date = toEventDateLabel(event.startAt, event.date);
-  const formData = new FormData();
-  formData.set("date", date);
-  formData.set("startAt", event.startAt ?? "");
-  formData.set("endAt", event.endAt ?? "");
-  formData.set("title", event.title);
-  formData.set("images", (event.imageUrls ?? []).join("\n"));
-  formData.set("imageOrder", (event.imageOrder ?? []).join("\n"));
-  formData.set("notes", event.notes ?? "");
-  removedPhotos.forEach((photoName) => {
-    formData.append("photos-", photoName);
-  });
-  photos.forEach((photo) => {
-    formData.append("photos+", photo);
-  });
-  await pb.collection("tracker_events").update(event.id, formData);
+  return toSpecialEvent(getPocketBase(), record);
 }
 
 export async function deleteSpecialEvent(id: string): Promise<void> {
-  const pb = requirePocketBase();
-  await pb.collection("tracker_events").delete(id);
+  await getPocketBase().collection("tracker_events").delete(id);
 }
 
 export async function listApprovedMessages(): Promise<GuestbookMessage[]> {
-  const pb = getPocketBase();
-  const records = await pb
+  return listMessages("approved");
+}
+
+export async function listMessages(
+  status: MessageStatus,
+): Promise<GuestbookMessage[]> {
+  return getPocketBase()
     .collection("guestbook_messages")
     .getFullList<GuestbookMessage>({
-      filter: "status='approved'",
+      filter: getPocketBase().filter("status = {:status}", { status }),
       sort: "-createdAt",
     });
-  return records;
+}
+
+export async function countMessages(status: MessageStatus): Promise<number> {
+  const page = await getPocketBase()
+    .collection("guestbook_messages")
+    .getList(1, 1, {
+      filter: getPocketBase().filter("status = {:status}", { status }),
+      skipTotal: false,
+    });
+  return page.totalItems;
 }
 
 export async function submitMessage(
   payload: GuestbookSubmission,
-  forceStatus: MessageStatus = "pending",
 ): Promise<GuestbookMessage> {
-  const pb = requirePocketBase();
-  const message: GuestbookMessage = {
-    id: nextId("msg"),
-    authorName: payload.authorName.trim(),
-    text: payload.text.trim(),
-    status: forceStatus,
-    createdAt: new Date().toISOString(),
-  };
-
-  const email = pb.authStore.record?.email
-    ? String(pb.authStore.record.email)
-    : "";
-  const authRecord = pb.authStore.record as Record<string, unknown> | null;
-  const posterDisplayName = authRecord
-    ? (typeof authRecord.displayName === "string" &&
-        authRecord.displayName.trim()) ||
-      (typeof authRecord.name === "string" && authRecord.name.trim()) ||
-      (typeof authRecord.username === "string" && authRecord.username.trim()) ||
-      email
-    : email;
-
-  const record = await pb
-    .collection("guestbook_messages")
-    .create<GuestbookMessage>({
-      posterDisplayName,
-      authorName: message.authorName,
-      authorEmail: email,
-      text: message.text,
-      status: message.status,
-      createdAt: message.createdAt,
-    });
-  return record;
-}
-
-export async function listPendingMessages(): Promise<GuestbookMessage[]> {
   const pb = getPocketBase();
-  return pb.collection("guestbook_messages").getFullList<GuestbookMessage>({
-    filter: "status='pending'",
-    sort: "-createdAt",
+  const auth = (pb.authStore.record ?? {}) as Record<string, unknown>;
+  const email = typeof auth.email === "string" ? auth.email : "";
+  const posterDisplayName =
+    (typeof auth.displayName === "string" && auth.displayName.trim()) ||
+    (typeof auth.name === "string" && auth.name.trim()) ||
+    email;
+
+  return pb.collection("guestbook_messages").create<GuestbookMessage>({
+    posterDisplayName,
+    authorName: payload.authorName.trim(),
+    authorEmail: email,
+    text: payload.text.trim(),
+    status: "pending",
+    createdAt: new Date().toISOString(),
   });
 }
 
 export async function moderateMessage(
   id: string,
-  status: Exclude<MessageStatus, "pending">,
+  status: MessageStatus,
 ): Promise<void> {
-  const pb = requirePocketBase();
-  await pb.collection("guestbook_messages").update(id, { status });
+  await getPocketBase().collection("guestbook_messages").update(id, { status });
+}
+
+export async function deleteMessage(id: string): Promise<void> {
+  await getPocketBase().collection("guestbook_messages").delete(id);
+}
+
+/** OAuth providers enabled on the server, e.g. ["github", "discord"]. */
+export async function listOAuthProviders(): Promise<string[]> {
+  try {
+    const methods = await getPocketBase().collection("users").listAuthMethods();
+    return methods.oauth2.enabled
+      ? methods.oauth2.providers.map((provider) => provider.name)
+      : [];
+  } catch {
+    return [];
+  }
 }

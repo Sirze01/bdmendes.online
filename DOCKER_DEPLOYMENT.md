@@ -13,11 +13,11 @@ This project includes Docker configuration to deploy both the Astro website and 
 1. **Copy environment file:**
 
    ```bash
-   cp .env.example.docker .env.docker
+   cp .env.example.docker .env
    ```
 
 2. **Update environment variables (optional):**
-   Edit `.env.docker` to configure:
+   Edit `.env` (read automatically by compose) to configure:
    - PocketBase superuser credentials (change in production!)
 
 - OAuth providers (Google, GitHub, Discord)
@@ -51,7 +51,7 @@ This project includes Docker configuration to deploy both the Astro website and 
 - **Volumes:**
   - `pocketbase_data` - PocketBase database (SQLite)
   - `pocketbase_hooks` - Custom PocketBase hooks
-  - `pocketbase_migrations` - Database migrations
+- **Migrations:** baked into the image from `pb_migrations/` (not a volume)
 - **Static Files:**
   - Astro build output is served from `pb_public` directory (built-in PocketBase static serving)
 
@@ -59,26 +59,28 @@ This project includes Docker configuration to deploy both the Astro website and 
 
 ### Environment Variables
 
-All configuration is done via `.env.docker`:
+All configuration is done via `.env`:
 
-- `PB_PORT` - PocketBase port (default: 8090)
 - `PB_SUPERUSER_EMAIL` - Admin email (change in production!)
 - `PB_SUPERUSER_PASSWORD` - Admin password (change in production!)
 - `PUBLIC_POCKETBASE_URL` - PocketBase URL for frontend (default: http://localhost:8090)
 - `PB_APP_NAME` - Application name
 - `PB_APP_URL` - Frontend URL for email links (default: http://localhost:8090)
-- `PB_SKIP_BOOTSTRAP` - Skip automatic database bootstrap on first run (default: false)
+- `PB_SKIP_BOOTSTRAP` - On first run, only create the superuser (default: false)
 
 ## Initialization Process
 
-When the container starts for the first time, the entrypoint script automatically:
+The container runs `pocketbase serve` directly. On startup PocketBase applies any
+migration from `pb_migrations/` it hasn't applied yet. The first one,
+`1700000000_bootstrap.js`, sets up a new database:
 
-1. **Detects first run** by checking for `.initialized` marker in the database directory
-2. **Starts PocketBase** in the background
-3. **Creates superuser** with configured email and password
-4. **Runs bootstrap script** to set up collections and configurations (unless `PB_SKIP_BOOTSTRAP=true`)
-5. **Marks as initialized** to skip this process on subsequent starts
-6. **Restarts PocketBase** in foreground for normal operation
+1. **Creates the superuser** from `PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD`
+2. **Updates app settings** (name, URL, sender, SMTP) and OAuth providers
+3. **Creates the collections** and seeds the weekly schedule
+   (steps 2-3 are skipped with `PB_SKIP_BOOTSTRAP=true`)
+
+On a database that already has the app's collections (e.g. restored data) it does
+nothing. These environment variables only matter for that first run.
 
 If you need to re-initialize:
 
@@ -209,7 +211,7 @@ bdmendes.online {
 
 ### Port conflicts
 
-- Change `PB_PORT` in `.env.docker`
+- Change `APP_HOST_PORT` in `.env`
 - Ensure no other services use port 8090
 
 ## Architecture
@@ -233,25 +235,14 @@ bdmendes.online {
 │  Persistent Volumes:                │
 │  - pb_data (database)               │
 │  - pb_hooks (custom hooks)          │
-│  - pb_migrations (migrations)       │
 └─────────────────────────────────────┘
 ```
 
 ## Multi-Architecture Support
 
-The Dockerfile is currently configured for Linux x86_64. For ARM64 (Apple Silicon, Raspberry Pi):
-
-Edit the `Dockerfile` and change:
-
-```dockerfile
-ENV PB_VERSION=0.37.1
-RUN cd /tmp && \
-    wget -q https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_arm64.zip && \
-    # ... rest of the command
-```
-
-Or use buildx for multi-platform builds:
+The Dockerfile picks the PocketBase binary from `TARGETARCH`, so it builds natively
+on amd64 and arm64, and multi-platform builds work:
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/bdmendes:latest .
+docker buildx build --platform linux/amd64,linux/arm64 -t your-registry/bdmendes:latest --push .
 ```

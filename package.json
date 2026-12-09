@@ -15,9 +15,7 @@
     "pb:start": "bash ./scripts/pocketbase.sh start",
     "pb:reset": "bash ./scripts/pocketbase.sh reset",
     "pb:superuser": "bash ./scripts/pocketbase.sh superuser",
-    "pb:superuser:dev": ".pocketbase/pocketbase superuser upsert devadmin@example.com devadmin123456",
-    "pb:bootstrap": "node ./scripts/pb-bootstrap.mjs",
-    "pb:setup": "pnpm run pb:superuser:dev && pnpm run pb:bootstrap"
+    "pb:superuser:dev": ".pocketbase/pocketbase superuser upsert devadmin@example.com devadmin123456"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.8",

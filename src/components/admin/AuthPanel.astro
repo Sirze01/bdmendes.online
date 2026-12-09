@@ -1,87 +1,47 @@
 ---
-import SectionHeader from "@components/common/SectionHeader.astro";
-import { Icon } from "astro-icon/components";
+import OAuthButtons from "@components/common/OAuthButtons.astro";
 ---
 
-<section data-auth-panel class="space-y-4">
-  <SectionHeader
-    title="Authentication"
-    subtitle="Use OAuth to sign in. Use the sidebar auth element to sign out."
-  />
-
-  <p data-role="auth-status" class="text-sm text-base-content/70"></p>
-
-  <div class="grid gap-4 lg:grid-cols-2">
-    <form
-      class="card bg-base-200 border border-base-300"
-      data-role="password-login-form"
-    >
-      <div class="card-body p-4 gap-3">
-        <h3 class="font-semibold">Login with email and password</h3>
-        <label class="form-control gap-1">
-          <span class="label-text text-xs text-base-content/70">Email</span>
-          <input
-            class="input input-bordered"
-            data-role="password-login-email"
-            type="email"
-            name="email"
-            required
-            autocomplete="email"
-          />
-        </label>
-        <label class="form-control gap-1">
-          <span class="label-text text-xs text-base-content/70">Password</span>
-          <input
-            class="input input-bordered"
-            data-role="password-login-password"
-            type="password"
-            name="password"
-            required
-            autocomplete="current-password"
-          />
-        </label>
-        <button
-          class="btn btn-primary"
-          data-role="password-login-submit"
-          type="submit"
-        >
-          Login
-        </button>
-      </div>
-    </form>
-
-    <div class="card bg-base-200 border border-base-300">
-      <div class="card-body p-4 gap-3">
-        <h3 class="font-semibold">Choose an OAuth provider</h3>
-        <div class="grid gap-2 sm:grid-cols-2" data-role="oauth-provider-grid">
-          <button
-            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
-            data-role="oauth-github"
-            type="button"
-          >
-            <Icon name="mdi:github" size="18" />
-            GitHub
-          </button>
-          <button
-            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
-            data-role="oauth-google"
-            type="button"
-          >
-            <Icon name="mdi:google" size="18" />
-            Google
-          </button>
-          <button
-            class="btn btn-outline justify-start gap-2 h-auto min-h-12 py-2 normal-case break-normal whitespace-nowrap"
-            data-role="oauth-discord"
-            type="button"
-          >
-            <Icon name="mdi:discord" size="18" />
-            Discord
-          </button>
-        </div>
-      </div>
+<section data-auth-panel class="space-y-6 max-w-2xl">
+  <div data-role="signed-in" class="party-spotlight p-4 sm:p-5 space-y-3 hidden">
+    <p>
+      Signed in as <strong data-role="signed-in-label"></strong>.
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-primary btn-sm" href="/guestbook">Write in the guestbook</a>
+      <button class="btn btn-ghost btn-sm" type="button" data-role="logout">Sign out</button>
     </div>
   </div>
+
+  <div data-role="signed-out" class="space-y-8">
+    <div class="space-y-3">
+      <h2 class="text-xl font-bold">With a social account</h2>
+      <OAuthButtons />
+    </div>
+
+    <div class="divider my-0">or</div>
+
+    <form class="space-y-3" data-role="password-login-form">
+      <h2 class="text-xl font-bold">With email and password</h2>
+      <label class="block space-y-1">
+        <span class="text-sm text-base-content/70">Email</span>
+        <input class="input w-full" type="email" name="email" required autocomplete="email" />
+      </label>
+      <label class="block space-y-1">
+        <span class="text-sm text-base-content/70">Password</span>
+        <input
+          class="input w-full"
+          type="password"
+          name="password"
+          required
+          autocomplete="current-password"
+        />
+      </label>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  </div>
+
+  <p data-role="auth-status" class="text-sm text-base-content/70" aria-live="polite"></p>
 </section>
 
 <script>
